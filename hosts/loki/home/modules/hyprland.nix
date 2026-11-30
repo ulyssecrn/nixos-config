@@ -1,20 +1,30 @@
 { config, pkgs, ... }:
 
 let
-  # Toggle the HDMI projector (SANTAK S2-TEK) between mirror and off. It caps at
-  # 1080p and mirroring needs matched modes, so eDP drops from its native
-  # 2880x1800@1.5 to 1080p@1 while mirrored and is restored on toggle-off. State
-  # is read from the live mirrorOf (HDMI is the last-listed output, so -A25 stays
-  # inside its block) rather than a flag file, so it self-corrects across replug.
-  mirror-projector = pkgs.writeShellScript "mirror-projector" ''
-    if hyprctl monitors all | grep -A25 'Monitor HDMI-A-1' | grep -q 'mirrorOf: none'; then
-      hyprctl eval 'hl.monitor({ output = "eDP-1", mode = "1920x1080@60", position = "0x0", scale = 1 })'
-      hyprctl eval 'hl.monitor({ output = "HDMI-A-1", mode = "1920x1080@60", position = "auto", scale = 1, mirror = "eDP-1" })'
-      ${pkgs.libnotify}/bin/notify-send -r 5560 "Projector" "Mirroring at 1080p"
+  # Toggle mirroring with whatever external display is plugged in. eDP mirrors
+  # the external (not the reverse) so the desktop is laid out at the external's
+  # native resolution and eDP shows it scaled/letterboxed; the 16:10 panel only
+  # exposes 2880x1800, so it can't take an ultrawide mode itself. State comes
+  # from the live mirrorOf rather than a flag file so it self-corrects across
+  # replug. The runtime rules outlive an unplug, so with no external this just
+  # puts eDP back to native.
+  mirror-toggle = pkgs.writeShellScript "mirror-toggle" ''
+    mons=$(hyprctl monitors all -j)
+    ext=$(echo "$mons" | ${pkgs.jq}/bin/jq -r '[.[] | select(.name != "eDP-1")][0].name // empty')
+    edp_mirror=$(echo "$mons" | ${pkgs.jq}/bin/jq -r '.[] | select(.name == "eDP-1") | .mirrorOf')
+    native='hl.monitor({ output = "eDP-1", mode = "highres", position = "0x0", scale = 1.5 })'
+
+    if [ -z "$ext" ]; then
+      hyprctl eval "$native"
+      ${pkgs.libnotify}/bin/notify-send -r 5560 "Display" "No external display"
+    elif [ "$edp_mirror" = none ]; then
+      hyprctl eval "hl.monitor({ output = \"$ext\", mode = \"highres\", position = \"0x0\", scale = 1 })"
+      hyprctl eval "hl.monitor({ output = \"eDP-1\", mode = \"highres\", position = \"0x0\", scale = 1.5, mirror = \"$ext\" })"
+      ${pkgs.libnotify}/bin/notify-send -r 5560 "Display" "Mirroring $ext"
     else
-      hyprctl eval 'hl.monitor({ output = "eDP-1", mode = "highres", position = "0x0", scale = 1.5 })'
-      hyprctl eval 'hl.monitor({ output = "HDMI-A-1", mode = "highres", position = "auto-left", scale = 1 })'
-      ${pkgs.libnotify}/bin/notify-send -r 5560 "Projector" "Mirror off — laptop native"
+      hyprctl eval "$native"
+      hyprctl eval "hl.monitor({ output = \"$ext\", mode = \"highres\", position = \"auto-center-up\", scale = 1 })"
+      ${pkgs.libnotify}/bin/notify-send -r 5560 "Display" "Extended — $ext above laptop"
     fi
   '';
 
@@ -116,14 +126,13 @@ in
     # ── Monitors ────────────────────────────────────────────────────────
     monitor = [
       { output = "eDP-1"; mode = "highres"; position = "0x0"; scale = 1.5; }
-      { output = "DP-1"; mode = "highres"; position = "auto-left"; scale = 1; }
-      { output = "HDMI-A-1"; mode = "highres"; position = "auto-left"; scale = 1; }
+      { output = "DP-1"; mode = "highres"; position = "auto-center-up"; scale = 1; }
+      { output = "HDMI-A-1"; mode = "highres"; position = "auto-center-up"; scale = 1; }
     ];
   };
 
-  # Super+P toggles the projector mirror (see mirror-projector above).
   wayland.windowManager.hyprland.extraConfig = ''
-    hl.bind("SUPER + P", hl.dsp.exec_cmd("${mirror-projector}"))
+    hl.bind("SUPER + M", hl.dsp.exec_cmd("${mirror-toggle}"))
 
     hl.on("hyprland.start", function()
       hl.exec_cmd("steam -silent")
