@@ -1,6 +1,11 @@
 { config, pkgs, ... }:
 
 let
+  # The desk ultrawide sits left of the laptop; any other external goes above.
+  # Matched by EDID description, not port, so it doesn't depend on which
+  # USB-C/HDMI it's plugged into.
+  deskDesc = "Acer Technologies EDA343CUR J0 45360052B2X00";
+
   # Toggle mirroring with whatever external display is plugged in. eDP mirrors
   # the external (not the reverse) so the desktop is laid out at the external's
   # native resolution and eDP shows it scaled/letterboxed; the 16:10 panel only
@@ -11,6 +16,7 @@ let
   mirror-toggle = pkgs.writeShellScript "mirror-toggle" ''
     mons=$(hyprctl monitors all -j)
     ext=$(echo "$mons" | ${pkgs.jq}/bin/jq -r '[.[] | select(.name != "eDP-1")][0].name // empty')
+    ext_desc=$(echo "$mons" | ${pkgs.jq}/bin/jq -r '[.[] | select(.name != "eDP-1")][0].description // empty')
     edp_mirror=$(echo "$mons" | ${pkgs.jq}/bin/jq -r '.[] | select(.name == "eDP-1") | .mirrorOf')
     native='hl.monitor({ output = "eDP-1", mode = "highres", position = "0x0", scale = 1.5 })'
 
@@ -22,9 +28,10 @@ let
       hyprctl eval "hl.monitor({ output = \"eDP-1\", mode = \"highres\", position = \"0x0\", scale = 1.5, mirror = \"$ext\" })"
       ${pkgs.libnotify}/bin/notify-send -r 5560 "Display" "Mirroring $ext"
     else
+      if [ "$ext_desc" = "${deskDesc}" ]; then pos=auto-left where="left of"; else pos=auto-center-up where="above"; fi
       hyprctl eval "$native"
-      hyprctl eval "hl.monitor({ output = \"$ext\", mode = \"highres\", position = \"auto-center-up\", scale = 1 })"
-      ${pkgs.libnotify}/bin/notify-send -r 5560 "Display" "Extended — $ext above laptop"
+      hyprctl eval "hl.monitor({ output = \"$ext\", mode = \"highres\", position = \"$pos\", scale = 1 })"
+      ${pkgs.libnotify}/bin/notify-send -r 5560 "Display" "Extended — $ext $where laptop"
     fi
   '';
 
@@ -128,6 +135,8 @@ in
       { output = "eDP-1"; mode = "highres"; position = "0x0"; scale = 1.5; }
       { output = "DP-1"; mode = "highres"; position = "auto-center-up"; scale = 1; }
       { output = "HDMI-A-1"; mode = "highres"; position = "auto-center-up"; scale = 1; }
+      # Hyprland picks the last matching rule, so this must follow the port rules.
+      { output = "desc:${deskDesc}"; mode = "highres"; position = "auto-left"; scale = 1; }
     ];
   };
 
