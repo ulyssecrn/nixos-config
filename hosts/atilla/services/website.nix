@@ -10,5 +10,8 @@
     enable = true;
     port = 8095;   # not 8090: sabnzbd.ini serves HTTPS there
     firewallInterface = "pangolin";
+    # Unlisted files kept out of the public website repo (portfolio, photos).
+    # Copy in by hand: sudo install -m644 <file> /var/lib/ulysse-site/private/p/
+    privateDir = "/var/lib/ulysse-site/private";
   };
 }
