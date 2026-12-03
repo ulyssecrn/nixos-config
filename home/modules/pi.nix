@@ -75,7 +75,12 @@ in
       settings = {
         defaultProvider = "genghis";
         defaultModel = genghisModel;
-        defaultThinkingLevel = "xhigh";
+        defaultThinkingLevel = "high";
+        # Qwen has no `high` (see thinkingLevelMap above), and its card says
+        # lower effort doesn't save time on agentic work, so it keeps the
+        # server's own default.
+        modelThinkingLevels."genghis/${genghisModel}" = "xhigh";
+        hideThinkingBlock = true;
         # pi's default reserve is 16K, less than one 32K reply, so a reply
         # could overflow at the edge. Reserving the full output budget makes
         # it compact at ~207K, the same point opencode does.
@@ -83,7 +88,11 @@ in
         # The built-in llama.cpp extension (/llama) drives a llama.cpp
         # *router* (`llama serve` without -m). genghis runs a single-model
         # server, so /llama would only show a dead connection.
-        extensions = [ "-builtin:llama.cpp" ];
+        extensions = [
+          "-builtin:llama.cpp"
+          # Same status line as claude-code (claude-statusline.pl), as a footer.
+          "${./pi-footer.ts}"
+        ];
         enableInstallTelemetry = false;
         # Same skill set as claude-code (kistack, plus playwright on the hosts
         # that import it). Every value there is a directory store path.
