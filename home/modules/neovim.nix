@@ -77,6 +77,30 @@
     };
 
     plugins = {
+      # --query-driver lets clangd pull system includes from cross gcc
+      # (PlatformIO arm-none-eabi, nix cross wrappers); without it embedded
+      # projects can't find <Arduino.h>/newlib even with compile_commands.json.
+      # Bare --function-arg-placeholders (LazyVim default) is rejected by clangd 21.
+      clangd = ''
+        return {
+          "neovim/nvim-lspconfig",
+          opts = {
+            servers = {
+              clangd = {
+                cmd = {
+                  "clangd",
+                  "--background-index",
+                  "--clang-tidy",
+                  "--header-insertion=iwyu",
+                  "--completion-style=detailed",
+                  "--fallback-style=llvm",
+                  "--query-driver=${config.home.homeDirectory}/.platformio/packages/**/bin/*-g*,/nix/store/**/bin/*-gcc,/nix/store/**/bin/*-g++",
+                },
+              },
+            },
+          },
+        }
+      '';
       uv = ''
         return {
           {
