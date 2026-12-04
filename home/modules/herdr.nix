@@ -10,8 +10,11 @@
 # is pinned to — importing it fleet-wide breaks hannibal's eval. Same constraint
 # as stylix.nix. Imported per-host instead: genghis, atilla and lafayette (host
 # the agents) and loki (thin client + local dev).
-{ config, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
+let
+  palette = import ../palette.nix;
+in
 {
   # `herdr --remote` attaches over a non-TTY exec-command session, which never
   # sources .zshrc — so the agent relink has to hang off ~/.ssh/rc, which sshd
@@ -48,7 +51,22 @@
         manifest_check = false;
       };
 
-      theme.name = "tokyo-night";
+      # The built-in theme is only the base for tokens not overridden here.
+      theme = {
+        name = "gruvbox";
+        custom = lib.mapAttrs (_: b: "#${palette.${b}}") {
+          sidebar_bg = "base00";
+          active_row_bg = "base01";
+          selection_bg = "base02";
+          text = "base05";
+          accent = "base0D";
+          red = "base08";
+          peach = "base09";
+          yellow = "base0A";
+          green = "base0B";
+          mauve = "base0E";
+        };
+      };
 
       ui = {
         # Every real session is reached over SSH, so a sound would play on the

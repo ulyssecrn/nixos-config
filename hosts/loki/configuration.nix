@@ -115,6 +115,14 @@
   # Disable for greetd as login keyring will ask for password anyways.
   security.pam.services.greetd.fprintAuth = false;
 
+  # Trial session next to Hyprland, with Noctalia as its shell
+  # (home/modules/niri.nix). useNautilus off: the file chooser is KDE's, as on
+  # Hyprland.
+  programs.niri = {
+    enable = true;
+    useNautilus = false;
+  };
+
   # Thermald is enabled by nixos-hardware/lenovo-thinkpad-x1-13th-gen
   # Potential slowness after sleep fix
   # https://bbs.archlinux.org/viewtopic.php?id=304818

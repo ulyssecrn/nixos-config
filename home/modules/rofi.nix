@@ -9,7 +9,7 @@ in
     package = pkgs.rofi;
     settings = {
       modi = "drun,window,run";
-      icon-theme = "Papirus-Dark";
+      icon-theme = config.stylix.icons.dark;
       show-icons = true;
       terminal = "kitty";
       drun-display-format = "{icon} {name}";
@@ -20,14 +20,14 @@ in
       display-run = " ";
       display-window = " ";
     };
-    theme = "/home/ucorne/.config/rofi/themes/tokyonight.rasi";
+    theme = "/home/ucorne/.config/rofi/themes/stylix.rasi";
   };
 
   home.packages = with pkgs; [
     rofi-power-menu
   ];
 
-  home.file.".config/rofi/themes/tokyonight.rasi" = {
+  home.file.".config/rofi/themes/stylix.rasi" = {
     text = ''
       * {
           bg: ${c.base00};

@@ -13,6 +13,7 @@
     ../modules/agents-context.nix
     ../modules/skills
     ../modules/tmux.nix
+    ../modules/lazygit.nix
   ];
 
   # ── User ────────────────────────────────────────────────────────────

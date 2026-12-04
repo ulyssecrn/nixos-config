@@ -5,7 +5,7 @@ let
 in
 {
   # bg/fg colours come from Stylix's dunst target; override the font back to
-  # the Hack Nerd Font (Stylix defaults dunst to sans-serif) and the frame to
+  # the monospace font (Stylix defaults dunst to sans-serif) and the frame to
   # base05 — the light border matching Hyprland. Geometry stays here.
   services.dunst = {
     enable = true;

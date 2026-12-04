@@ -1,48 +1,48 @@
 { config, lib, pkgs, ... }:
 
 let
-  # Tokyo Night (dark) TUI skin, matching the fleet Stylix palette in
-  # home/modules/stylix.nix. Hermes exposes no NixOS option for skins, so we
-  # render the YAML to the store and copy it into ~/.hermes/skins/ in the
+  # TUI skin in the fleet palette (home/palette.nix). Hermes exposes no NixOS
+  # option for skins, so we render the YAML to the store and copy it into ~/.hermes/skins/ in the
   # service preStart (below); `settings.display.skin` then selects it. Skin schema:
   # https://hermes-agent.nousresearch.com/docs/user-guide/features/skins
-  tokyoNightSkin = pkgs.writeText "tokyo-night.yaml" ''
-    name: tokyo-night
-    description: Tokyo Night dark — matches the fleet Stylix palette
+  c = lib.mapAttrs (_: hex: "\"#${hex}\"") (import ../../../home/palette.nix);
+  fleetSkin = pkgs.writeText "fleet.yaml" ''
+    name: fleet
+    description: The fleet base16 palette (home/palette.nix)
 
     # banner_logo / banner_hero intentionally left unset → inherit the built-in
-    # HERMES-AGENT logo + caduceus (now drawn in the Tokyo Night palette).
+    # HERMES-AGENT logo + caduceus (drawn in the palette).
     # Blanking them collapses the hero column and mangles the session panel.
     colors:
-      banner_border: "#414868"    # base03
-      banner_title: "#c0caf5"     # base05 fg
-      banner_accent: "#7aa2f7"    # base0D blue
-      banner_dim: "#545c7e"       # base04
-      banner_text: "#c0caf5"      # base05 fg
-      ui_accent: "#7aa2f7"        # base0D
-      ui_label: "#bb9af7"         # base0E magenta
-      ui_ok: "#9ece6a"            # base0B green
-      ui_error: "#f7768e"         # base08 red
-      ui_warn: "#e0af68"          # base0A yellow
-      prompt: "#c0caf5"           # base05
-      input_rule: "#414868"       # base03
-      response_border: "#7aa2f7"  # base0D
-      session_label: "#7aa2f7"    # base0D
-      session_border: "#414868"   # base03
-      status_bar_bg: "#16161e"    # base01 panel
-      status_bar_text: "#c0caf5"  # base05
-      status_bar_strong: "#7aa2f7"   # base0D
-      status_bar_dim: "#545c7e"      # base04
-      status_bar_good: "#9ece6a"     # base0B green
-      status_bar_warn: "#e0af68"     # base0A yellow
-      status_bar_bad: "#ff9e64"      # base09 orange
-      status_bar_critical: "#db4b4b" # base0F deep red (distinct from error)
-      voice_status_bg: "#16161e"                 # base01
-      selection_bg: "#283457"                    # base02
-      completion_menu_bg: "#16161e"              # base01
-      completion_menu_current_bg: "#283457"      # base02
-      completion_menu_meta_bg: "#16161e"         # base01
-      completion_menu_meta_current_bg: "#283457" # base02
+      banner_border: ${c.base03}
+      banner_title: ${c.base05}
+      banner_accent: ${c.base0D}
+      banner_dim: ${c.base04}
+      banner_text: ${c.base05}
+      ui_accent: ${c.base0D}
+      ui_label: ${c.base0E}
+      ui_ok: ${c.base0B}
+      ui_error: ${c.base08}
+      ui_warn: ${c.base0A}
+      prompt: ${c.base05}
+      input_rule: ${c.base03}
+      response_border: ${c.base0D}
+      session_label: ${c.base0D}
+      session_border: ${c.base03}
+      status_bar_bg: ${c.base01}
+      status_bar_text: ${c.base05}
+      status_bar_strong: ${c.base0D}
+      status_bar_dim: ${c.base04}
+      status_bar_good: ${c.base0B}
+      status_bar_warn: ${c.base0A}
+      status_bar_bad: ${c.base09}
+      status_bar_critical: ${c.base0F}
+      voice_status_bg: ${c.base01}
+      selection_bg: ${c.base02}
+      completion_menu_bg: ${c.base01}
+      completion_menu_current_bg: ${c.base02}
+      completion_menu_meta_bg: ${c.base01}
+      completion_menu_meta_current_bg: ${c.base02}
 
     # No `spinner:` block: a skin's spinner faces/verbs/wings are read ONLY by
     # the classic CLI — the Ink TUI ignores them (the gateway's resolve_skin
@@ -334,10 +334,10 @@ in
 
       display.tui_compact = true;
 
-      # TUI appearance. Custom `tokyo-night` skin (rendered in the `let` above,
+      # TUI appearance. Custom `fleet` skin (rendered in the `let` above,
       # copied into ~/.hermes/skins in preStart below) — recolors the whole
-      # TUI to the fleet Stylix palette. Switch live with `/skin`.
-      display.skin = "tokyo-night";
+      # TUI to the fleet palette. Switch live with `/skin`.
+      display.skin = "fleet";
 
       display.pet.enabled = false;
 
@@ -450,9 +450,9 @@ in
     ${pkgs.coreutils}/bin/install -D -m 0644 ${soulMd} \
       /var/lib/hermes/.hermes/SOUL.md
 
-    ${pkgs.coreutils}/bin/rm -f /var/lib/hermes/.hermes/skins/tokyo-night.yaml
-    ${pkgs.coreutils}/bin/install -D -m 0644 ${tokyoNightSkin} \
-      /var/lib/hermes/.hermes/skins/tokyo-night.yaml
+    ${pkgs.coreutils}/bin/rm -f /var/lib/hermes/.hermes/skins/fleet.yaml
+    ${pkgs.coreutils}/bin/install -D -m 0644 ${fleetSkin} \
+      /var/lib/hermes/.hermes/skins/fleet.yaml
 
     ${pkgs.coreutils}/bin/rm -f /var/lib/hermes/.hermes/dashboard-themes/mono.yaml
     ${pkgs.coreutils}/bin/install -D -m 0644 ${monoDashboardTheme} \

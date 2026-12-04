@@ -1,5 +1,5 @@
 #!/usr/bin/env perl
-# Claude Code status line — Tokyo Night
+# Claude Code status line, coloured from the fleet palette
 # model | effort | wd | [████░░░░] ctx% | 5h:% 7d:% | resets:0h00m
 
 use strict;
@@ -21,16 +21,17 @@ sub get {
     return ref $node ? undef : $node;
 }
 
-# ── Tokyo Night palette (truecolor, matches ~/.config/kitty/kitty.conf) ──
-my $BLUE   = "\033[38;2;122;162;247m";  # #7aa2f7
-my $PURPLE = "\033[38;2;187;154;247m";  # #bb9af7
-my $CYAN   = "\033[38;2;125;207;255m";  # #7dcfff
-my $GREEN  = "\033[38;2;158;206;106m";  # #9ece6a
-my $YELLOW = "\033[38;2;224;175;104m";  # #e0af68
-my $ORANGE = "\033[38;2;255;158;100m";  # #ff9e64
-my $RED    = "\033[38;2;247;118;142m";  # #f7768e
-my $TEAL   = "\033[38;2;115;218;202m";  # #73daca
-my $WHITE  = "\033[38;2;192;202;245m";  # #c0caf5 (foreground)
+# ── palette: base16 hex from home/palette.nix, substituted by claude-code.nix ──
+my %base16 = (@base16@);
+sub fg { sprintf "\033[38;2;%d;%d;%dm", map { hex } $_[0] =~ /(..)(..)(..)/ }
+my $BLUE   = fg($base16{base0D});
+my $PURPLE = fg($base16{base0E});
+my $CYAN   = fg($base16{base0C});
+my $GREEN  = fg($base16{base0B});
+my $YELLOW = fg($base16{base0A});
+my $ORANGE = fg($base16{base09});
+my $RED    = fg($base16{base08});
+my $WHITE  = fg($base16{base05});
 my $R      = "\033[0m";
 
 my $model    = get($j, 'model', 'display_name')                    // '?';
@@ -122,7 +123,7 @@ $out .= sprintf("%s%s[%s%s%s]%s %s%3d%%%s",
 sub fmt_limit {
     my ($label, $pct) = @_;
     my $p = sprintf('%.0f', $pct);
-    return sprintf('%s%s:%s%d%%%s', $WHITE, $label, heat($p, $TEAL), $p, $R);
+    return sprintf('%s%s:%s%d%%%s', $WHITE, $label, heat($p, $CYAN), $p, $R);
 }
 my @limits;
 push @limits, fmt_limit('5h', $fh_pct) if $fh_pct >= 0;

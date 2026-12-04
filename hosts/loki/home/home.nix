@@ -15,5 +15,7 @@
     ../../../home/modules/skills/playwright.nix
     ./modules/hyprland.nix
     ./modules/waybar.nix
+    ../../../home/modules/niri.nix
+    ../../../home/modules/noctalia.nix
   ];
 }

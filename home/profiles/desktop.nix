@@ -8,6 +8,7 @@
     ../modules/stylix.nix
     ../modules/theme.nix
     ../modules/kitty.nix
+    ../modules/ghostty.nix
     ../modules/vscode.nix
     ../modules/rofi.nix
     ../modules/dunst.nix
@@ -15,7 +16,7 @@
 
   # ── Packages ────────────────────────────────────────────────────────
   home.packages = with pkgs; [
-    # Fonts — Hack/Noto/emoji come from Stylix (font-packages target).
+    # Fonts — JetBrains Mono/Noto/emoji come from Stylix (font-packages target).
     noto-fonts-cjk-sans
     liberation_ttf                   # Arial/Times/Courier metric substitutes
     gyre-fonts                       # required by texlive

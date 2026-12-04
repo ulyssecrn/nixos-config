@@ -16,10 +16,13 @@
 # MCP isn't declared: /mcp writes enable/sign-in state back to
 # ~/.pi/agent/mcp.json, so add servers imperatively, same as codex:
 #   pi mcp add pcbparts --url https://pcbparts.dev/mcp
-{ config, lib, options, ... }:
+{ config, lib, options, pkgs, ... }:
 
 let
   genghisModel = "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf";
+  footer = pkgs.replaceVars ./pi-footer.ts {
+    base16 = builtins.toJSON (import ../palette.nix);
+  };
 in
 {
   # hannibal is on release-26.05 home-manager, which has no pi module (and its
@@ -86,7 +89,7 @@ in
         extensions = [
           "-builtin:llama.cpp"
           # Same status line as claude-code (claude-statusline.pl), as a footer.
-          "${./pi-footer.ts}"
+          "${footer}"
         ];
         enableInstallTelemetry = false;
         # Same skill set as claude-code (kistack, plus playwright on the hosts

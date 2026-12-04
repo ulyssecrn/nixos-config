@@ -13,8 +13,14 @@
 # are forgotten on exit. Change them here instead. This is also why
 # skipAutoPermissionPrompt is set — the acceptance can't be persisted, so without
 # it the auto-mode opt-in dialog would reappear every session.
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 
+let
+  statusline = pkgs.replaceVars ./claude-statusline.pl {
+    base16 = lib.concatStringsSep ", "
+      (lib.mapAttrsToList (k: v: "${k} => '${v}'") (import ../palette.nix));
+  };
+in
 {
   programs.claude-code = {
     enable = true;
@@ -38,12 +44,12 @@
       skipAutoPermissionPrompt = true;
 
       # model | effort | dir + branch | context bar | 5h/7d usage | reset timer,
-      # tokyonight palette. Absolute perl path so it doesn't depend on PATH;
+      # fleet palette. Absolute perl path so it doesn't depend on PATH;
       # `git` is still resolved from PATH, and the branch is simply omitted if
       # it's missing.
       statusLine = {
         type = "command";
-        command = "${pkgs.perl}/bin/perl ${./claude-statusline.pl}";
+        command = "${pkgs.perl}/bin/perl ${statusline}";
       };
     };
   };

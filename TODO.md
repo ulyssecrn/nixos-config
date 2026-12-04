@@ -73,6 +73,19 @@ record). Add new work here rather than scattering it across other files.
   (statements, then drop the 2025-12-31 Transit clearing), Lydia export,
   Tricount exports to split group-trip payments into the owner's share vs
   `Expenses:Friends`, FX margin on USD trades.
+- [ ] **loki: niri + Noctalia trial** (2026-12-04) — second session next to
+  Hyprland, picked with F3 in tuigreet (`home/modules/niri.nix`,
+  `home/modules/noctalia.nix`). Colours come from `home/palette.nix`, which is
+  now the single fleet palette (Stylix, statusline, pi footer, herdr, Hermes
+  skin, Noctalia). Check on first login: tray icons show, lock and fingerprint
+  work, lid close locks, idle lock 1 min / suspend 2 min, the desk ultrawide
+  lands left. If niri sticks: drop Hyprland, waybar, dunst, hypridle, hyprlock,
+  rofi. If not: delete the two modules and `programs.niri` in loki's config.
+  Fleet scheme is Gruvbox dark medium since 2026-12-04, wallpaper
+  `wallpapers/brooklyn-bridge.jpg` (the two hong-kong ones are now unused).
+  Noctalia GUI changes override the declared config from
+  `~/.local/state/noctalia/settings.toml`; fold any keeper into
+  `noctalia.nix`, then clear that file.
 - [ ] **Pictures → Immich** — migrate the large unsorted pictures folder on genghis
   into Immich (atilla). Blocked on the user curating the folder first.
 - [ ] **Personal website** — self-hosted developer portfolio on atilla.

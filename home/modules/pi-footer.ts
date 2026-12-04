@@ -1,4 +1,4 @@
-// pi footer — port of claude-statusline.pl (Tokyo Night)
+// pi footer — port of claude-statusline.pl
 // model | effort | wd branch | [████░░░░] ctx% | 5h:% 7d:% | resets:0h00m | $cost
 //
 // pi has no command-based status line, so this replaces the built-in footer
@@ -13,16 +13,18 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth } from "@earendil-works/pi-tui";
 
-const rgb = (r: number, g: number, b: number) => `\x1b[38;2;${r};${g};${b}m`;
-const BLUE = rgb(122, 162, 247);
-const PURPLE = rgb(187, 154, 247);
-const CYAN = rgb(125, 207, 255);
-const GREEN = rgb(158, 206, 106);
-const YELLOW = rgb(224, 175, 104);
-const ORANGE = rgb(255, 158, 100);
-const RED = rgb(247, 118, 142);
-const TEAL = rgb(115, 218, 202);
-const WHITE = rgb(192, 202, 245);
+// base16 hex from home/palette.nix, substituted by pi.nix.
+const base16: Record<string, string> = @base16@;
+const fg = (hex: string) =>
+	`\x1b[38;2;${[0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(";")}m`;
+const BLUE = fg(base16.base0D);
+const PURPLE = fg(base16.base0E);
+const CYAN = fg(base16.base0C);
+const GREEN = fg(base16.base0B);
+const YELLOW = fg(base16.base0A);
+const ORANGE = fg(base16.base09);
+const RED = fg(base16.base08);
+const WHITE = fg(base16.base05);
 const R = "\x1b[0m";
 const SEP = ` ${WHITE}|${R} `;
 
@@ -121,7 +123,7 @@ export default function (pi: ExtensionAPI) {
 
 		const windows = model ? limits.get(model.provider) : undefined;
 		if (windows?.length) {
-			out += SEP + windows.map((w) => `${WHITE}${w.label}:${heat(w.pct, TEAL)}${Math.round(w.pct)}%${R}`).join(" ");
+			out += SEP + windows.map((w) => `${WHITE}${w.label}:${heat(w.pct, CYAN)}${Math.round(w.pct)}%${R}`).join(" ");
 			const reset = windows.find((w) => w.resetAt > 0)?.resetAt ?? 0;
 			if (reset > 0) {
 				const left = Math.max(0, reset - Math.floor(Date.now() / 1000));

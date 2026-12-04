@@ -19,7 +19,7 @@ in
     # ── Styling ─────────────────────────────────────────────────────────
     style = ''
               * {
-                font-family: "Hack Nerd Font";
+                font-family: "${config.stylix.fonts.monospace.name}";
                 font-size: 9pt;
                 font-weight: bold;
                 min-height: 20px;

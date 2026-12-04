@@ -77,6 +77,30 @@
     };
 
     plugins = {
+      # Matches home/palette.nix (gruvbox dark medium = the plugin's default
+      # contrast). lazyvim-nix only provides the plugins LazyVim itself names, so
+      # `dir` points lazy.nvim at the nixpkgs copy instead of a runtime git
+      # clone. Snacks derives lazygit's theme from highlight groups; under
+      # gruvbox that made every border the brightest fg with no active colour,
+      # hence the explicit borders and a subtler selected line.
+      colorscheme = ''
+        return {
+          { dir = "${pkgs.vimPlugins.gruvbox-nvim}", name = "gruvbox.nvim" },
+          { "LazyVim/LazyVim", opts = { colorscheme = "gruvbox" } },
+          {
+            "folke/snacks.nvim",
+            opts = {
+              lazygit = {
+                theme = {
+                  activeBorderColor = { fg = "GruvboxOrange", bold = true },
+                  inactiveBorderColor = { fg = "Comment" },
+                  selectedLineBgColor = { bg = "CursorLine" },
+                },
+              },
+            },
+          },
+        }
+      '';
       # --query-driver lets clangd pull system includes from cross gcc
       # (PlatformIO arm-none-eabi, nix cross wrappers); without it embedded
       # projects can't find <Arduino.h>/newlib even with compile_commands.json.

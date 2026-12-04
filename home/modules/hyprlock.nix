@@ -50,7 +50,7 @@ in
           text = "cmd[update:1000] echo \"<b><big> $(date +\"%H:%M:%S\") </big></b>\"";
           color = "rgb(${colors.base05})";
           font_size = 94;
-          font_family = "Hack Nerd Font 10";
+          font_family = "${config.stylix.fonts.monospace.name} 10";
           position = "0, -200";
           halign = "center";
           valign = "top";
@@ -61,7 +61,7 @@ in
           text = "cmd[update:18000000] echo \"<b> $(date +\"%A, %-d %B %Y\") </b>\"";
           color = "rgb(${colors.base05})";
           font_size = 34;
-          font_family = "Hack Nerd Font 10";
+          font_family = "${config.stylix.fonts.monospace.name} 10";
           position = "0, -350";
           halign = "center";
           valign = "top";
@@ -72,7 +72,7 @@ in
           text = "  $USER";
           color = "rgb(${colors.base05})";
           font_size = 18;
-          font_family = "Hack Nerd Font 10";
+          font_family = "${config.stylix.fonts.monospace.name} 10";
           position = "0, 100";
           halign = "center";
           valign = "bottom";
