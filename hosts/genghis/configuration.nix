@@ -168,6 +168,18 @@
   # ctx-size means changing the client caps too (librechat.nix, opencode.nix,
   # vscode.nix, pi.nix, clg's compact window).
   #
+  # WHY NOT 4-BIT KV (unlike 3.8): KV isn't what grows. Both all-GPU tries,
+  # q4_0 @ 262,144 and q8_0/q4_0 @ 196,608, died allocating the MTP context's
+  # prompt compute buffer (1,037 / 804 MiB), on top of the target's own. That's
+  # ≈ ubatch * ctx * 4 B per context, so it scales with ctx and ubatch, not
+  # cache type. A smaller ubatch is the lever there, at some prefill cost.
+  #
+  # RECALL + DEPTH (RECALL=70 try-ctx.sh, this config): 160,738 tok of real
+  # nixos/modules source, invented option at 70%: value and file exact, with
+  # thinking off. Prefill 2,079 tok/s cold (77 s; experts in RAM didn't hurt
+  # it), decode at that depth 92 tok/s on code. Short context: code 131 tok/s
+  # (75% MTP acceptance), prose 96. Qwen3.8 at 222K: prefill 640, decode 33.
+  #
   # WHY THE PROJECTOR IN RAM (no-mmproj-offload): ~0 VRAM instead of ~0.9 GiB;
   # an image costs a second or so of CPU encode. Text decode is unaffected.
   #

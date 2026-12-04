@@ -151,11 +151,9 @@ record). Add new work here rather than scattering it across other files.
   q8_0 KV @ 196,608 with n-cpu-moe 4, llama.cpp b12974 override in
   `hosts/genghis/configuration.nix`). Live since 2026-12-04; the VRAM and
   speed probes behind 192K are recorded in the genghis comment.
-  - Measure long-context recall like the 3.8 probes, and decode at 50K+.
-  - Check prefill speed on a long prompt (50K+) with n-cpu-moe 4 vs 0: the
-    probe only timed a 37-token prompt. If it hurts, go back to 128K all-GPU.
-  - If it's worse than Qwen3.8-27B on real `clg` tasks, revert this commit (the
-    3.8 GGUFs are still in `/models`).
+  - Recall at 160K and long-prompt speed pass (genghis comment). Left: use it on
+    real `clg` tasks; if it's worse than Qwen3.8-27B, revert the Qwen4 commits
+    (the 3.8 GGUFs are still in `/models`).
   - Drop the llama.cpp `overrideAttrs` once nixpkgs ships ≥ b12969.
 - [ ] **Trial the ccr + genghis Qwen setup** (shipped 2026-09-26: `clr`/`clg`
   in `home/modules/claude-code-router.nix`; Qwen4 since 2026-12-04, xhigh
