@@ -16,6 +16,7 @@
 #   try-ctx.sh 196608 1024 q8_0/q4_0        # K/V types differ
 #   try-ctx.sh 196608 -- --n-cpu-moe 4      # experts of the first 4 layers in RAM
 #   RECALL=70 try-ctx.sh 196608             # + needle at 70% of an ~85%-full context
+#   MTP=0 try-ctx.sh 131072                 # without the MTP draft head
 set -u
 
 POS=()
@@ -30,6 +31,10 @@ MODEL="${POS[3]:-/models/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf}"
 PORT="${PORT:-8081}"
 LOGDIR="${XDG_RUNTIME_DIR:-/tmp}"
 TAG=$(printf '%s' "${EXTRA[*]}" | tr -cs 'A-Za-z0-9' '_')
+# --spec-type is a list, so a later "--spec-type none" adds to draft-mtp
+# instead of replacing it: MTP=0 is the only way to turn it off.
+SPEC=(--spec-type draft-mtp --spec-draft-n-max 2)
+[ "${MTP:-1}" = 0 ] && { SPEC=(); TAG="${TAG:+$TAG-}nomtp"; }
 LOG="$LOGDIR/try-ctx-$CTX-${KV//\//-}${TAG:+-$TAG}.log"
 
 # Resolve the binary from the running unit so this doesn't rot on every rebuild.
@@ -60,7 +65,7 @@ echo "binary: $BIN"
   -c "$CTX" -b 4096 -ub "$UB" -ngl 99 -fa on \
   --lazy-mode on -ot per_layer_token_embd=CPU \
   --cache-type-k "${KV%%/*}" --cache-type-v "${KV##*/}" \
-  -np 1 --spec-type draft-mtp --spec-draft-n-max 2 \
+  -np 1 "${SPEC[@]}" \
   --jinja --reasoning off --reasoning-format deepseek \
   --temp 0.6 --top-p 0.95 --top-k 20 --min-p 0.0 --repeat-penalty 1.0 \
   "${EXTRA[@]}" > "$LOG" 2>&1 &
@@ -102,7 +107,7 @@ ask() {
   "$JQ" -r 'if .timings then .timings as $t |
       "prompt \($t.prompt_n) tok (\($t.cache_n) cached) @ \($t.prompt_per_second|floor) tok/s | " +
       "gen \($t.predicted_n) tok @ \($t.predicted_per_second|floor) tok/s | " +
-      "draft \($t.draft_n_accepted)/\($t.draft_n) accepted"
+      "draft \($t.draft_n_accepted // 0)/\($t.draft_n // 0) accepted"
     else "ERROR: \(.error.message // .)" end' "$1.out"
 }
 REQ="$LOGDIR/try-ctx-req.json"
