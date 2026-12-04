@@ -19,7 +19,7 @@
 { config, lib, options, ... }:
 
 let
-  genghisModel = "Qwen3.8-27B-UD-IQ4_XS.gguf";
+  genghisModel = "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf";
 in
 {
   # hannibal is on release-26.05 home-manager, which has no pi module (and its
@@ -48,26 +48,25 @@ in
         };
         models = [{
           id = genghisModel;
-          name = "Qwen3.8 27B (genghis)";
+          name = "Qwen4 35B-A3B (genghis)";
           reasoning = true;
-          # The template accepts only low/medium/xhigh and raises on anything
-          # else. It silently maps `high` to xhigh, so `high` is hidden here
-          # rather than offering two names for one level. pi treats any
-          # level without a mapping as unsupported from xhigh up, so xhigh
-          # has to be listed.
+          # The template accepts only low/high/xhigh (plus off) and raises on
+          # anything else, so medium is hidden rather than sent. pi treats any
+          # level without a mapping as unsupported from xhigh up, so xhigh has
+          # to be listed.
           thinkingLevelMap = {
             minimal = null;
             low = "low";
-            medium = "medium";
-            high = null;
+            medium = null;
+            high = "high";
             xhigh = "xhigh";
             max = null;
           };
           input = [ "text" "image" ];
           # Same numbers as opencode.nix (see there for why): the server
-          # allocates 262144, and 32K of output leaves room for xhigh thinking
-          # before the answer.
-          contextWindow = 240000;
+          # allocates 131072, and 32K of output leaves room for thinking before
+          # the answer.
+          contextWindow = 120000;
           maxTokens = 32768;
         }];
       };
@@ -76,14 +75,10 @@ in
         defaultProvider = "genghis";
         defaultModel = genghisModel;
         defaultThinkingLevel = "high";
-        # Qwen has no `high` (see thinkingLevelMap above), and its card says
-        # lower effort doesn't save time on agentic work, so it keeps the
-        # server's own default.
-        modelThinkingLevels."genghis/${genghisModel}" = "xhigh";
         hideThinkingBlock = true;
         # pi's default reserve is 16K, less than one 32K reply, so a reply
         # could overflow at the edge. Reserving the full output budget makes
-        # it compact at ~207K, the same point opencode does.
+        # it compact at ~87K, the same point opencode does.
         compaction.modelOverrides."genghis/${genghisModel}".reserveTokens = 32768;
         # The built-in llama.cpp extension (/llama) drives a llama.cpp
         # *router* (`llama serve` without -m). genghis runs a single-model
