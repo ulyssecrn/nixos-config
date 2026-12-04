@@ -15,6 +15,7 @@
 #   try-ctx.sh 262144 512 q5_1
 #   try-ctx.sh 196608 1024 q8_0/q4_0        # K/V types differ
 #   try-ctx.sh 196608 -- --n-cpu-moe 4      # experts of the first 4 layers in RAM
+#   RECALL=70 try-ctx.sh 196608             # + needle at 70% of an ~85%-full context
 set -u
 
 POS=()
@@ -91,11 +92,81 @@ USED=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits)
 awk -v u="$USED" 'BEGIN{printf "VRAM: %s MiB used / 24576  ->  %.2f GiB free\n", u, (24576-u)/1024}'
 grep -iE "KV self|n_ctx +=|n_ctx_slot" "$LOG" | head -4
 
-# A few hundred tokens of prose: a one-word reply times a single MTP step, not
-# decode (it read 8.6 tok/s on a server doing 70+).
-echo "--- functional probe (decode should be >40 tok/s on GPU) ---"
-curl -s --max-time 120 "http://127.0.0.1:$PORT/v1/chat/completions" \
-  -H 'Content-Type: application/json' \
-  -d '{"messages":[{"role":"user","content":"Write a 300-word story about a lighthouse keeper."}],"max_tokens":500}' >/dev/null
-grep -E "eval time|draft acceptance" "$LOG" | tail -3 | sed 's/.*task [0-9]* | *//'
+REPO=$(cd "$(dirname "$0")/../../.." && pwd)
+JQ=$(command -v jq || echo "$(nix build --no-link --print-out-paths --inputs-from "$REPO" nixpkgs#jq.bin)/bin/jq")
+
+# POSTs a request file, prints the server's own timings for it.
+ask() {
+  curl -s --max-time 1800 "http://127.0.0.1:$PORT/v1/chat/completions" \
+    -H 'Content-Type: application/json' -d @"$1" > "$1.out"
+  "$JQ" -r 'if .timings then .timings as $t |
+      "prompt \($t.prompt_n) tok (\($t.cache_n) cached) @ \($t.prompt_per_second|floor) tok/s | " +
+      "gen \($t.predicted_n) tok @ \($t.predicted_per_second|floor) tok/s | " +
+      "draft \($t.draft_n_accepted)/\($t.draft_n) accepted"
+    else "ERROR: \(.error.message // .)" end' "$1.out"
+}
+REQ="$LOGDIR/try-ctx-req.json"
+
+# A few hundred tokens each: a one-word reply times a single MTP step, not
+# decode (it read 8.6 tok/s on a server doing 70+). Code and prose separately,
+# since MTP guesses code far better.
+echo "--- decode (should be >40 tok/s on GPU) ---"
+"$JQ" -n '{messages:[{role:"user",content:"Write a 300-word story about a lighthouse keeper."}],max_tokens:500}' > "$REQ"
+printf 'prose: '; ask "$REQ"
+"$JQ" -n '{messages:[{role:"user",content:"Write a Python module with an LRU cache class (get, put, capacity, type hints, docstrings) and pytest tests for it. Code only."}],max_tokens:700}' > "$REQ"
+printf 'code:  '; ask "$REQ"
+
+# ---- optional long-context recall: RECALL=<depth %> [FILL=<fraction of ctx>] --
+# Real text, not a uniform haystack: nixos/modules source from the pinned
+# nixpkgs, with one invented option planted at the given depth. Reasoning is
+# off on this server, so it has to be recalled, not reasoned back out.
+[ -n "${RECALL:-}" ] || { echo "log: $LOG"; exit 0; }
+NP=$(nix eval --raw --inputs-from "$REPO" nixpkgs#path)
+TARGET=$(awk -v c="$CTX" -v f="${FILL:-0.85}" 'BEGIN{printf "%d", c*f}')
+BYTES=$(( TARGET * 35 / 10 ))   # 3.5-4.0 bytes/token on this tree (Qwen4 tokenizer)
+HAY="$LOGDIR/try-ctx-haystack.txt"
+NEEDLE='# nixos/modules/services/misc/tidewatch.nix
+{ config, lib, ... }:
+{
+  options.services.tidewatch.beaconPhrase = lib.mkOption {
+    type = lib.types.str;
+    default = "copper-otter-4471";
+    description = "Phrase the tidewatch beacon broadcasts at dusk.";
+  };
+}'
+total=0; placed=0; : > "$HAY"
+while IFS= read -r f; do
+  if [ "$placed" = 0 ] && [ "$total" -ge $(( BYTES * RECALL / 100 )) ]; then
+    printf '%s\n' "$NEEDLE" >> "$HAY"; placed=1
+  fi
+  printf '# %s\n' "${f#"$NP"/}" >> "$HAY"; cat "$f" >> "$HAY"
+  total=$(( total + $(stat -c %s "$f") ))
+  [ "$total" -ge "$BYTES" ] && break
+done < <(find "$NP/nixos/modules" -name '*.nix' | sort)
+NTOK=$("$JQ" -n --rawfile c "$HAY" '{content:$c}' \
+  | curl -s "http://127.0.0.1:$PORT/tokenize" -H 'Content-Type: application/json' -d @- \
+  | "$JQ" '.tokens | length')
+if [ "$NTOK" -gt $(( CTX - 1500 )) ]; then
+  echo "haystack is $NTOK tok, too close to ctx $CTX for the answer + follow-up: lower FILL"; exit 1
+fi
+
+Q='Above is part of the NixOS modules tree. What is the default value of the option services.tidewatch.beaconPhrase, and which file declares it? Answer in one line: <value> <file path>.'
+"$JQ" -n --rawfile hay "$HAY" --arg q "$Q" \
+  '{messages:[{role:"user",content:($hay + "\n\n" + $q)}],max_tokens:100,temperature:0}' > "$REQ"
+echo "--- recall: ${NTOK} tok of nixos/modules, needle at ${RECALL}% (cold prefill, can take minutes) ---"
+ask "$REQ"
+ANSWER=$("$JQ" -r '.choices[0].message.content // ""' "$REQ.out")
+echo "answer: $ANSWER"
+case "$ANSWER" in
+  *copper-otter-4471*tidewatch.nix*|*tidewatch.nix*copper-otter-4471*) echo "RECALL: PASS (value + file)" ;;
+  *copper-otter-4471*) echo "RECALL: PARTIAL (value, not the file)" ;;
+  *) echo "RECALL: FAIL" ;;
+esac
+
+# Same prefix, so it's served from the cache: this times decode at that depth.
+"$JQ" --arg a "$ANSWER" '.messages += [{role:"assistant",content:$a},
+    {role:"user",content:"Write a complete NixOS module for services.tidewatch: an enable option, beaconPhrase as above, and a systemd service running `tidewatch --phrase <beaconPhrase>`. Code only."}]
+  | .max_tokens = 600 | del(.temperature)' "$REQ" > "$REQ.2"
+echo "--- code decode at that depth ---"
+ask "$REQ.2"
 echo "log: $LOG"
