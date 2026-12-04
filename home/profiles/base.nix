@@ -10,6 +10,7 @@
     ../modules/claude-code.nix
     ../modules/codex.nix
     ../modules/pi.nix
+    ../modules/agents-context.nix
     ../modules/skills
     ../modules/tmux.nix
   ];
