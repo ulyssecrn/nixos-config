@@ -17,11 +17,11 @@ let
           apiKey: "sk-no-key-needed-llamacpp"
           baseURL: "http://10.10.10.9:8080/v1"
           models:
-            default: ["Qwen3.8-27B-UD-IQ4_XS.gguf"]
+            default: ["Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"]
             fetch: true
           titleConvo: true
           titleModel: "current_model"
-          modelDisplayLabel: "Qwen3.8"
+          modelDisplayLabel: "Qwen4"
 
         # A custom endpoint, not the legacy OPENROUTER_KEY handling — that
         # rewrites the built-in OpenAI endpoint instead of adding one.
@@ -46,27 +46,27 @@ let
     modelSpecs:
       prioritize: true
       list:
-        - name: "qwen3.8-27b-local"
-          label: "Qwen3.8-27B (local)"
+        - name: "qwen4-35b-a3b-local"
+          label: "Qwen4-35B-A3B (local)"
           default: true
-          description: "Local Qwen3.8 via llama.cpp, 240k context, vision"
+          description: "Local Qwen4 via llama.cpp, 120k context, vision"
           preset:
             endpoint: "llamacpp"
-            model: "Qwen3.8-27B-UD-IQ4_XS.gguf"
-            # Server reserves -c 262144; 240,635 is the deepest q4_0 fill
-            # shown (see configuration.nix). Stay under it to leave room for
-            # output. The server thinks at xhigh by default and the answer
-            # follows </think>, so max_tokens must cover the thinking too —
-            # 8192 returned empty replies. Sampling = the card's thinking row.
-            maxContextTokens: 240000
+            model: "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"
+            # Server reserves -c 131072 (see configuration.nix); stay under it
+            # to leave room for output. The server thinks by default and the
+            # answer follows </think>, so max_tokens must cover the thinking
+            # too — 8192 returned empty replies on 3.8. Sampling = the card's
+            # thinking row.
+            maxContextTokens: 120000
             max_tokens: 32768
             temperature: 1.0
             top_p: 0.95
             # Qwen3.6 was trained on ChatGPT outputs and inherited its
             # citation tokens (turn0search1, turn0news0…). LibreChat
             # doesn't post-process those, so they leak as raw text.
-            # Force standard markdown citations instead. Kept for 3.8
-            # defensively — not re-verified against 3.8, so drop this
+            # Force standard markdown citations instead. Kept for 3.8 and
+            # Qwen4 defensively — not re-verified since 3.6, so drop this
             # prefix if the tokens turn out to be gone.
             promptPrefix: |
               When citing web search results, use standard markdown links: [source name](url) inline, and a "Sources" list at the end. Never emit citation tokens like "turn0search1", "turn0news0", or "[oai_citation]" — those are ChatGPT-internal markers that won't render here.
@@ -109,7 +109,7 @@ let
       agent:
         enabled: true
         provider: "llamacpp"
-        model: "Qwen3.8-27B-UD-IQ4_XS.gguf"
+        model: "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"
 
     # ── Web search ───────────────────────────────────────────────────
     # SearXNG (host-native at :8888) returns the candidate URLs; Firecrawl
@@ -140,11 +140,11 @@ let
 
     # ── Summarization ────────────────────────────────────────────────
     # When a chat approaches maxContextTokens, summarize older messages
-    # via Qwen3.8 (same local model — free, just adds latency once).
+    # via Qwen4 (same local model — free, just adds latency once).
     # Keeps the conversation's thread instead of silently truncating.
     summarization:
       provider: "llamacpp"
-      model: "Qwen3.8-27B-UD-IQ4_XS.gguf"
+      model: "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"
       maxSummaryTokens: 4096      # cap the summary itself at 4K
       reserveRatio: 0.05          # always keep 5% headroom for new turns
       trigger:

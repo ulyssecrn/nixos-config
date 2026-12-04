@@ -11,14 +11,14 @@
 # whole test round on 2026-08-27. See the CUDA notes in AGENTS.md.
 #
 # Usage: try-ctx.sh <ctx> [ubatch] [kv-type] [model-path]
-#   try-ctx.sh 200704                 # q8_0 KV, ub 1024, UD-IQ4_XS
+#   try-ctx.sh 196608                 # q8_0 KV, ub 1024, Qwen4 UD-IQ4_XS
 #   try-ctx.sh 262144 512 q5_1
 set -u
 
 CTX="${1:?usage: try-ctx.sh <ctx> [ubatch] [kv-type] [model-path]}"
 UB="${2:-1024}"
 KV="${3:-q8_0}"
-MODEL="${4:-/models/Qwen3.8-27B-UD-IQ4_XS.gguf}"
+MODEL="${4:-/models/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf}"
 PORT="${PORT:-8081}"
 LOGDIR="${XDG_RUNTIME_DIR:-/tmp}"
 LOG="$LOGDIR/try-ctx-$CTX-$KV.log"
@@ -49,6 +49,7 @@ echo "binary: $BIN"
 
 "$BIN" --host 127.0.0.1 --port "$PORT" -m "$MODEL" \
   -c "$CTX" -b 4096 -ub "$UB" -ngl 99 -fa on \
+  --lazy-mode on -ot per_layer_token_embd=CPU \
   --cache-type-k "$KV" --cache-type-v "$KV" \
   -np 1 --spec-type draft-mtp --spec-draft-n-max 2 \
   --jinja --reasoning off --reasoning-format deepseek \

@@ -48,24 +48,25 @@ let
     # aliases carry different per-model transformer settings to one model.
     qwen = {
       provider = "genghis";
-      id = "qwen3.8-27b";
-      name = "Qwen3.8 27B (genghis)";
+      id = "qwen4-35b-a3b";
+      name = "Qwen4 35B-A3B (genghis)";
       vision = true;
-      # The template knows only xhigh/medium/low (`high` = xhigh), so Claude
-      # Code's high/xhigh/max all stay on xhigh.
-      byEffort = { low = "qwen-low"; medium = "qwen-medium"; };
+      # The template knows only xhigh/high/low/off and raises on anything
+      # else, so Claude Code's medium maps one step down to `high`, and
+      # high/xhigh/max stay on xhigh.
+      byEffort = { low = "qwen-low"; medium = "qwen-high"; };
     };
-    qwen-medium = {
+    qwen-high = {
       provider = "genghis";
-      id = "qwen3.8-27b-medium";
-      name = "Qwen3.8 27B medium (genghis)";
+      id = "qwen4-35b-a3b-high";
+      name = "Qwen4 35B-A3B high (genghis)";
       vision = true;
-      effort = "medium";
+      effort = "high";
     };
     qwen-low = {
       provider = "genghis";
-      id = "qwen3.8-27b-low";
-      name = "Qwen3.8 27B low (genghis)";
+      id = "qwen4-35b-a3b-low";
+      name = "Qwen4 35B-A3B low (genghis)";
       vision = true;
       effort = "low";
     };
@@ -182,9 +183,10 @@ let
       api_key = "none";
       models = idsFor "genghis";
       # Effort is pinned per alias rather than left to the server default
-      # (also xhigh, see hosts/genghis/configuration.nix). customparams
-      # deep-merges, and the per-model entry runs last, so qwen-medium's effort
-      # wins. Claude Code's cache_control markers mean nothing to llama.cpp.
+      # (the template's `high`, see hosts/genghis/configuration.nix).
+      # customparams deep-merges, and the per-model entry runs last, so
+      # qwen-high's effort wins. Claude Code's cache_control markers mean
+      # nothing to llama.cpp.
       transformer = {
         use = [
           "cleancache"
@@ -238,14 +240,14 @@ let
 
   # Everything on genghis, side calls and subagents included: they arrive as
   # the tier aliases (haiku for titles/Explore, sonnet/opus for some agents),
-  # which ccr would otherwise send to OpenRouter. 240K matches opencode's and
-  # LibreChat's cap for the same server: -c 262144, deepest shown q4_0 fill
-  # 240,635 (see hosts/genghis/configuration.nix).
+  # which ccr would otherwise send to OpenRouter. 120K matches opencode's and
+  # LibreChat's cap for the same server: -c 131072 (see
+  # hosts/genghis/configuration.nix).
   clg = launcher "clg" ({
     ANTHROPIC_MODEL = "qwen";
-    CLAUDE_CODE_AUTO_COMPACT_WINDOW = 240000;
+    CLAUDE_CODE_AUTO_COMPACT_WINDOW = 120000;
     # Titles and Explore are small, frequent calls: xhigh would stall them.
-    ANTHROPIC_DEFAULT_HAIKU_MODEL = "qwen-medium";
+    ANTHROPIC_DEFAULT_HAIKU_MODEL = "qwen-high";
   } // lib.genAttrs
     (map (tier: "ANTHROPIC_DEFAULT_${tier}_MODEL") [ "FABLE" "OPUS" "SONNET" ])
     (_: "qwen"));

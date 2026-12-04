@@ -147,33 +147,43 @@ record). Add new work here rather than scattering it across other files.
   aliases. The catch: LiteLLM presents as the Codex CLI itself (Codex's client
   id, `originator: codex_cli_rs`), unlike opencode's sanctioned integration.
   Models are 272K, so it'd want its own launcher window like `clg`.
+- [ ] **Bring up Qwen4-35B-A3B on genghis** (config written 2026-12-04: UD-IQ4_XS,
+  q8_0 KV @ 131,072 — an estimate; llama.cpp b12974 override in
+  `hosts/genghis/configuration.nix`). Download is in `~/qwen4-dl`; then:
+  - `sudo mv ~/qwen4-dl/* /models/ && sudo chown root:root /models/Qwen4-*`,
+    `nrs`, check `systemctl status llama-cpp` and one LibreChat + one `clg` turn.
+  - Probe real headroom: `sudo systemctl stop llama-cpp`, then
+    `hosts/genghis/scripts/try-ctx.sh 196608` / `262144` (and `q4_0`). Raise
+    `ctx-size` with the client caps (librechat 120000, opencode 120000, vscode
+    98000, `clg` compact window 120000), and replace the KV estimate in the
+    genghis comment with the measured numbers.
+  - Measure decode (code vs prose, MTP acceptance) and long-context recall like
+    the 3.8 probes, and record them in the genghis comment.
+  - If it's worse than Qwen3.8-27B on real `clg` tasks, revert this commit (the
+    3.8 GGUFs are still in `/models`).
+  - Drop the llama.cpp `overrideAttrs` once nixpkgs ships ≥ b12969.
 - [ ] **Trial the ccr + genghis Qwen setup** (shipped 2026-09-26: `clr`/`clg`
-  in `home/modules/claude-code-router.nix`; Qwen at 262K q4_0 KV, xhigh
-  thinking, projector in RAM in `hosts/genghis/configuration.nix`). Use it for
-  a few days, then act on what shows up:
+  in `home/modules/claude-code-router.nix`; Qwen4 since 2026-12-04, xhigh
+  thinking in `clg`, projector in RAM in `hosts/genghis/configuration.nix`).
+  Use it for a few days, then act on what shows up:
   - *GLM 5.3 as `clr` default* — compare with `/model kimi` / `deepseek` on
     real tasks; the default is one line (`default = "glm"`).
   - *Qwen agentic* (`clg`, opencode) — if xhigh turns feel too slow, try
-    `/model qwen-medium`. Being trialled since 2026-10-04: a 10-min waybar
-    debug in `clg` was ~60% xhigh decode, ~30% auto mode classifier calls
-    (a second ~35K-token Qwen request per checked action, 7–33 s each), ~10%
-    one full re-prefill (fixed with `cache-ram = 24576`). If medium holds up,
-    make it `clg`'s `ANTHROPIC_MODEL`; consider auto mode off in `clg`.
-  - *Long Qwen sessions past ~150K* — if it forgets or loses the thread, fall
-    back to q8_0 KV @ 200,704 (measured numbers in the genghis comment).
-  - *Speed deep in a session* (33 tok/s at 222K; a cold 200K prefill is ~6 min
-    when the single slot was evicted by another client) — if it bites, lower
-    compaction in the clients (`clg`'s `CLAUDE_CODE_AUTO_COMPACT_WINDOW`,
-    opencode's `limit.context`, e.g. 180000 → compacts at ~147K), not the server.
+    `/model qwen-high` (Qwen4 has no `medium`). On 3.8 (2026-10-04) a 10-min
+    waybar debug in `clg` was ~60% xhigh decode, ~30% auto mode classifier
+    calls (a second ~35K-token Qwen request per checked action, 7–33 s each),
+    ~10% one full re-prefill (fixed with `cache-ram = 24576`). If `high` holds
+    up, make it `clg`'s `ANTHROPIC_MODEL`; consider auto mode off in `clg`.
   - *Images in `clr`* — MiMo answers the image turn; it was rate-limited once.
     If that recurs, point `imageRoute` at `kimi`.
   - *Search* — confirm Qwen actually reaches for searxng; if not, strengthen
     `searchHint`.
   - *OpenRouter spend* — check the activity page; Kimi K3 is the pricey one.
-- [ ] **LibreChat + Hermes under xhigh-by-default thinking** — both now think
-  at xhigh unless they ask otherwise. LibreChat's preset got 32K output, but its
-  auto-titles use a small budget and may come back empty; Hermes sets no
-  max_tokens. Untested — run one chat in each.
+- [ ] **LibreChat + Hermes under thinking-by-default** — both think at the
+  template's default effort (`high` on Qwen4) unless they ask otherwise.
+  LibreChat's preset got 32K output, but its auto-titles use a small budget and
+  may come back empty; Hermes sets no max_tokens. Untested — run one chat in
+  each.
 - [ ] **Drop genghis's gaming leftovers** — it's headless now (GPU is
   llama.cpp's), but still imports `system/profiles/x86/gaming.nix`,
   `./services/gaming.nix` and enables `programs.alvr`.

@@ -144,90 +144,94 @@
     };
   };
 
-  # Model + flags: club-3090's `qwen38-27b-single-iq4xs` slug, which this now
-  # tracks closely: UD-IQ4_XS + q4_0 KV + 262K + vision. We differ in keeping
-  # the projector in system RAM (club-3090 #1380).
-  # https://github.com/noonghunna/club-3090/blob/master/docs/SINGLE_CARD.md
+  # Qwen4-35B-A3B, Unsloth UD-IQ4_XS (2026-12-04). The tuned Qwen3.8-27B setup
+  # it replaced, with its measurements, is in git history before this commit.
   #
-  # WHY UD-IQ4_XS over Q4_K_M: 13.27 GiB vs 15.93 GiB. That 2.66 GiB is what
-  # pays for everything below. It costs 0.84 bpw (4.17 vs 5.01) — a real if
-  # unmeasured quality loss; nobody has benched this pair.
+  # WHY IT FITS 24 GB: of its 57B params, 20B are an n-gram ("engram") table
+  # that only ever gets row lookups. llama.cpp leaves it mmap'd and reads rows
+  # on demand (lazy-mode + per_layer_token_embd on CPU), so the page cache holds
+  # the hot rows. Unsloth ships it as the quant's last file (10.73 GiB). Only
+  # the first file goes to VRAM: the MoE weights plus the embedded MTP head,
+  # 19.11 GiB (Unsloth's 24 GB pick).
   #
-  # WHY q4_0 KV (2026-09-26, was q8_0 @ 200,704): q8_0 cannot reach the full
-  # 262,144 on one card, and Qwen evaluates agentic coding (Claude Code
-  # harness) at 256K. The trade is unmeasured on this model: q4_0 KLD is ~5.75x
-  # q8_0's in general, but only the 16 full-attention layers hold KV — the 48
-  # DeltaNet layers keep their recurrent state unquantized — so it touches a
-  # quarter of the network. club-3090 addressed 240,635 tok cleanly at q4_0
-  # (uniform haystack, NOT retrieval quality). If long-session quality drops,
-  # fall back to q8_0 @ 200,704 (measured below). q8_0 K + q4_0 V would fit
-  # 262K in the same 6.5 GiB, but mixed K/V types under flash-attn need a
-  # GGML_CUDA_FA_ALL_QUANTS build, which the CUDA cache doesn't carry.
+  # KV math (40 layers; only the 10 sparse-attention ones grow KV, 2 KV heads):
+  #   per_token ≈ 10 * 2 * 256 * 2 + MTP layer 1,024 + indexer ~320
+  #             ≈ 11,600 * bpe -> q8_0 ≈ 12.3 KB/tok -> 131,072 ctx ≈ 1.5 GiB
+  # 131,072 @ q8_0 is an ESTIMATE, not a measurement. Qwen3.8 needed
+  # 2.8-3.5 GiB here beyond weights+KV (CUDA context, compute buffers), which
+  # leaves just enough. Qwen4's hidden size is 2048 vs 5120, so the real
+  # overhead is likely smaller: probe 196,608 / 262,144 (and q4_0) with
+  # scripts/try-ctx.sh, then raise ctx-size together with the client caps
+  # (librechat.nix, opencode.nix, vscode.nix, clg's compact window).
   #
-  # WHY THE PROJECTOR IN RAM (no-mmproj-offload): ~0 VRAM instead of
-  # ~1,180 MiB; an image then costs ~1.5 s of CPU encode instead of 0.6 s on
-  # the GPU (club-3090 #1380). Text decode is unaffected.
+  # WHY THE PROJECTOR IN RAM (no-mmproj-offload): ~0 VRAM instead of ~0.9 GiB;
+  # an image costs a second or so of CPU encode. Text decode is unaffected.
   #
-  # KV math (hybrid arch: 64 layers, full_attention_interval 4 => only 16
-  # KV-growing layers, so do NOT reason about this with dense-attention math):
-  #   per_token = 16 * 4 heads * 256 head_dim * 2 * bpe = 32,768 * bpe
-  #   q4_0 -> 18,432 B/tok -> 262,144 ctx = 4.50 GiB
-  #   q8_0 -> 34,816 B/tok -> 200,704 ctx = 6.51 GiB
+  # Single slot: agentic clients want the full KV budget per request, and
+  # -np>1 silently disables MTP. Depth 2 is Unsloth's measured best for
+  # Qwen4's MTP head (depth 3+ is slower).
   #
-  # MEASURED on this card 2026-08-27, q8_0 @ 200,704 (scripts/try-ctx.sh):
-  #   boot 23,156 MiB / 24,576 (1.39 GiB free); 187,934-token prefill peaked
-  #   at 23,192 MiB — only +36 MiB, because -ub 1024 caps the per-pass
-  #   activation buffer — and recalled a needle at 90% depth. Decode ~86 tok/s
-  #   (was ~66 on Q4_K_M; decode is bandwidth-bound, so lighter weights win).
-  #   212,992 also boots but leaves 0.85 GiB — rejected, +6% ctx for half the
-  #   margin. 229,376 does not fit.
-  #   ⚠️ That fill test is ADDRESSABILITY on a uniform haystack, not retrieval
-  #   quality — the same caveat club-3090 puts on their own NIAH numbers.
-  # MEASURED 2026-09-26, q4_0 @ 262,144 + projector in RAM: 21,802 MiB used
-  #   (2.71 GiB free, vs 1.39 at q8_0 @ 200,704), weights on GPU, MTP drafting.
-  #   That margin is also why q8_0 K + q4_0 V isn't worth a custom build: +2 GiB
-  #   of KV would leave ~0.7 GiB, thinner than the 212,992 point rejected above.
-  #   Decode 83-87 tok/s on code (~88% MTP acceptance), same as q8_0; ~67 on
-  #   prose (57%). Needle in REAL text (222,753 tok of nixos/modules source,
-  #   fact at 70% depth): recalled exactly and placed in its surrounding
-  #   option correctly. Prefill 640 tok/s (352 s cold), decode 33 tok/s at
-  #   that depth. One probe, not a benchmark — but stronger than the
-  #   uniform-haystack addressability above.
-  #
-  # Single slot — agentic clients want the full KV budget per request, and
-  # -np>1 silently disables MTP.
-  #
-  # Thinking ON by default, at the template's default effort, xhigh. Qwen's
-  # card: in multi-turn agentic work lower effort "does not always reduce
-  # overall task completion time" (more failures and retries). Supported
-  # efforts are xhigh, medium and low; the embedded template silently maps
-  # `high` to xhigh and raises on anything else. Clients pick per request via
-  # chat_template_kwargs (enable_thinking, reasoning_effort). xhigh needs a
-  # big output budget: the answer comes after </think>, so a small max_tokens
-  # returns EMPTY content (finish_reason=length). Sampling is the card's
-  # thinking row (1.0 / 0.95 / 20 / 0, presence 0).
+  # Thinking is ON, at the template's own default effort, `high`. Supported
+  # efforts are xhigh/high/low/off, and the template RAISES on anything else
+  # (including 3.8's `medium`). Clients pick per request via
+  # chat_template_kwargs.reasoning_effort (clg pins xhigh). There is
+  # deliberately NO server-wide reasoning_effort default any more: llama.cpp
+  # merges server kwargs under request kwargs, and the template raises on
+  # enable_thinking=false + any effort other than `off`. That would break
+  # every client that turns thinking off the old way (atilla's beancount
+  # importer). Thinking needs a big max_tokens: the answer comes after
+  # </think>. Sampling is the card's thinking row.
   services.llama-cpp = {
     enable = true;
-    package = pkgs.llama-cpp.override { cudaSupport = true; };
+    # nixpkgs' 1.0.0 predates Qwen4 support (ggml-org/llama.cpp#33626, merged
+    # 2026-12-03). Drop this override once nixpkgs ships b12969 or later.
+    # Upstream moved the web UI into a multi-package ui/ tree that nixpkgs' npm
+    # hook can't build. Nothing here uses the embedded UI (every client talks to
+    # /v1), so it's built without one; the prebuilt-UI download is turned off
+    # because the build sandbox has no network.
+    package = (pkgs.llama-cpp.override { cudaSupport = true; }).overrideAttrs (old: {
+      version = "b12974";
+      src = pkgs.fetchFromGitHub {
+        owner = "ggml-org";
+        repo = "llama.cpp";
+        tag = "b12974";
+        hash = "sha256-eciNOwTlAy/5aRVGewyJwHK14khsYqZ9KQ4ADmvbqk8=";
+      };
+      npmDeps = null;
+      nativeBuildInputs = pkgs.lib.remove pkgs.npmHooks.npmConfigHook old.nativeBuildInputs;
+      # ggml-cuda now includes nvml.h; the library itself is dlopen'd from the
+      # driver at runtime, so only the header is needed.
+      buildInputs = old.buildInputs ++ [ pkgs.cudaPackages.cuda_nvml_dev ];
+      preConfigure = "";
+      cmakeFlags = old.cmakeFlags ++ [
+        (pkgs.lib.cmakeBool "LLAMA_BUILD_UI" false)
+        (pkgs.lib.cmakeBool "LLAMA_USE_PREBUILT_UI" false)
+        (pkgs.lib.cmakeFeature "LLAMA_BUILD_NUMBER" "12974")
+        (pkgs.lib.cmakeFeature "LLAMA_BUILD_COMMIT" "72a780e")
+      ];
+    });
     openFirewall = true;
     settings = {
       host = "0.0.0.0";
       port = 8080;
-      model = "/models/Qwen3.8-27B-UD-IQ4_XS.gguf";
-      mmproj = "/models/Qwen3.8-mmproj-F16.gguf";
+      # The second split (the engram) is found by name next to this one.
+      model = "/models/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf";
+      mmproj = "/models/Qwen4-mmproj-F16.gguf";
       no-mmproj-offload = true;
-      ctx-size = 262144;
+      lazy-mode = "on";
+      override-tensor = "per_layer_token_embd=CPU";
+      ctx-size = 131072;
       batch-size = 4096;
       ubatch-size = 1024;
       n-gpu-layers = 99;
       flash-attn = "on";
-      cache-type-k = "q4_0";
-      cache-type-v = "q4_0";
+      cache-type-k = "q8_0";
+      cache-type-v = "q8_0";
       parallel = 1;
       # The single slot is shared by every client (clg's side calls, LibreChat,
       # Hermes); this host-RAM cache is what restores a conversation after
-      # another client took the slot. At the 8 GiB default, entries (~4.5 GiB
-      # at 45K tok) evicted each other and forced full re-prefills (43 s).
+      # another client took the slot. At the 8 GiB default, Qwen3.8's entries
+      # (~4.5 GiB at 45K tok) evicted each other and forced full re-prefills.
       cache-ram = 24576;
       spec-type = "draft-mtp";
       spec-draft-n-max = 2;
@@ -241,12 +245,6 @@
       repeat-penalty = 1.0;
     };
   };
-  # Pinned rather than left to the template's own default (also xhigh), so a
-  # template change can't silently move it. Via env, not `settings`: the
-  # module joins settings into ExecStart unquoted, and systemd would strip
-  # the JSON's quotes.
-  systemd.services.llama-cpp.environment.LLAMA_ARG_CHAT_TEMPLATE_KWARGS =
-    builtins.toJSON { reasoning_effort = "xhigh"; };
 
   programs.alvr = {
     enable = true;

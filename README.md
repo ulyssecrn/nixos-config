@@ -8,7 +8,7 @@ Hyprland, and a self-hosted LLM stack.
 | Host       | Arch    | Hardware                         | Role                                                                                              |
 |------------|---------|----------------------------------|---------------------------------------------------------------------------------------------------|
 | **atilla**   | x86_64  | Server   | ZFS storage, self-hosted cloud (Nextcloud, Immich, Paperless), media library, Caddy reverse proxy, restic backups |
-| **genghis**  | x86_64  | Desktop + NVIDIA RTX 3090        | Gaming, VR, local LLM stack (llama.cpp + Qwen3.8, LibreChat, Odysseus, SearXNG, Firecrawl)         |
+| **genghis**  | x86_64  | Desktop + NVIDIA RTX 3090        | Gaming, VR, local LLM stack (llama.cpp + Qwen4, LibreChat, Odysseus, SearXNG, Firecrawl)         |
 | **hannibal** | aarch64 | Raspberry Pi                     | Pi-hole DNS                                                                                       |
 | **lafayette** | x86_64 | ThinkCentre M900 Tiny            | Headless server on the US LAN                                                                     |
 | **loki**     | x86_64  | ThinkPad X1 Carbon Gen 13        | Laptop, Intel Xe GPU, fingerprint, TLP                                                            |
@@ -54,7 +54,7 @@ hosts/<host>/
 
 **On genghis** (local LLM stack):
 
-- llama.cpp serving Qwen3.8-27B-UD-IQ4_XS at 200K ctx, text-only (OpenAI-compat at `:8080`)
+- llama.cpp serving Qwen4-35B-A3B-UD-IQ4_XS at 128K ctx, vision (OpenAI-compat at `:8080`)
 - LibreChat — chat UI with memory, web search, RAG (Mongo + pgvector + TEI)
 - Odysseus — pewdiepie's alternative chat UI for comparison
 - SearXNG — metasearch (host-native at `:8888`)

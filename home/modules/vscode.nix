@@ -61,13 +61,13 @@
       apiKey = "sk-no-key-needed";
       models = [
         {
-          id = "Qwen3.8-27B-UD-IQ4_XS.gguf";
-          name = "Qwen3.8-27B (genghis)";
+          id = "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf";
+          name = "Qwen4-35B-A3B (genghis)";
           url = "http://genghis:8080/v1/chat/completions";
           toolCalling = true;
-          vision = false;           # projector dropped 2026-08-27 for q8_0 KV + 200K ctx
-          maxInputTokens = 185000;  # measured fill 187,934 tok on this card
-          maxOutputTokens = 8192;
+          vision = true;
+          maxInputTokens = 98000;   # server -c 131072, minus the output budget
+          maxOutputTokens = 32768;  # thinks by default; the answer follows </think>, so 8K came back empty on 3.8
         }
       ];
     }

@@ -33,8 +33,8 @@ in
           baseURL = "http://genghis:8080/v1";
           apiKey = "sk-no-key-needed";
         };
-        models."Qwen3.8-27B-UD-IQ4_XS.gguf" = {
-          name = "Qwen3.8-27B";
+        models."Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf" = {
+          name = "Qwen4-35B-A3B";
           # BOTH fields are REQUIRED, for different reasons — opencode does
           # not read either from an openai-compatible provider's /models
           # endpoint (upstream #40908, still open).
@@ -54,15 +54,14 @@ in
           #   16k window).
           #
           # Trigger is `usable = context - maxOutputTokens`, so this compacts
-          # at ~207,232 tokens: the reply (thinking included) and the
+          # at ~87,232 tokens: the reply (thinking included) and the
           # compaction request itself must still fit. Keep `context` in sync
-          # with ctx-size in hosts/genghis/configuration.nix minus headroom:
-          # the server allocates 262144; 240,635 is the deepest q4_0 fill
-          # club-3090 has shown. `output` is sized for thinking at xhigh (the
-          # server default) — the answer follows </think>, so 8K returned
-          # empty; 32K is Qwen's own agentic eval budget.
+          # with ctx-size in hosts/genghis/configuration.nix minus headroom
+          # (the server allocates 131072). `output` is sized for thinking:
+          # the answer follows </think>, so 8K returned empty on 3.8; 32K is
+          # Qwen's own agentic eval budget.
           limit = {
-            context = 240000;
+            context = 120000;
             output = 32768;
           };
           # Same story as `limit`: a custom model defaults to text-only, and
@@ -75,7 +74,7 @@ in
           };
         };
       };
-      model = "llamacpp/Qwen3.8-27B-UD-IQ4_XS.gguf";
+      model = "llamacpp/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf";
       mcp = {
         searxng = {
           type = "local";
