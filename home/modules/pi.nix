@@ -64,9 +64,9 @@ in
           };
           input = [ "text" "image" ];
           # Same numbers as opencode.nix (see there for why): the server
-          # allocates 196608, and 32K of output leaves room for thinking before
+          # allocates 294912, and 32K of output leaves room for thinking before
           # the answer.
-          contextWindow = 185000;
+          contextWindow = 283000;
           maxTokens = 32768;
         }];
       };
@@ -78,7 +78,7 @@ in
         hideThinkingBlock = true;
         # pi's default reserve is 16K, less than one 32K reply, so a reply
         # could overflow at the edge. Reserving the full output budget makes
-        # it compact at ~152K, the same point opencode does.
+        # it compact at ~250K, the same point opencode does.
         compaction.modelOverrides."genghis/${genghisModel}".reserveTokens = 32768;
         # The built-in llama.cpp extension (/llama) drives a llama.cpp
         # *router* (`llama serve` without -m). genghis runs a single-model

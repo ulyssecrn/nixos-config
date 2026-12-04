@@ -156,29 +156,27 @@
   #
   # VRAM, measured 2026-12-04 with scripts/try-ctx.sh (q8_0 KV, ub 1024):
   #   65,536 ctx -> 21,569 MiB    131,072 ctx -> 23,173 MiB (of 24,576)
-  # So ~25 KB/token (1,604 MiB per 64K), twice the per-layer KV arithmetic
-  # (10 attention layers * 2 KV heads * 256 * 2 ≈ 12 KB/tok at q8_0), on top
-  # of ~20.3 GiB that doesn't scale with context; 196,608 all on the GPU would
-  # need ~0.2 GiB more than the card has. n-cpu-moe keeps the first N layers'
-  # experts in RAM instead (~0.4 GiB each). Same probe, 300-word reply:
-  #   131,072  n-cpu-moe 0   1.37 GiB free   124 tok/s
-  #   196,608  n-cpu-moe 4   1.33 GiB free    99 tok/s   <- this
-  #   262,144  n-cpu-moe 8   1.40 GiB free    75 tok/s
-  # -20% decode for +50% context was worth it; -40% for 256K wasn't. Changing
-  # ctx-size means changing the client caps too (librechat.nix, opencode.nix,
-  # vscode.nix, pi.nix, clg's compact window).
+  # So ~25 KB/token, twice the KV arithmetic (10 attention layers * 2 KV heads
+  # * 256 * 2 ≈ 12 KB/tok at q8_0). The rest is prompt compute buffers, one for
+  # the model and one for the MTP head, each ≈ ubatch * ctx * 4 B. That's why
+  # 4-bit KV barely helps (q4_0 @ 262K died allocating the MTP one) and why
+  # ub 512 and dropping MTP (-1.5 GiB at 128K) both free real room.
+  # n-cpu-moe keeps the first N layers' routed experts in RAM (~0.4 GiB each):
+  # the CPU runs them in decode; prefill copies them to the GPU per ubatch.
   #
-  # WHY NOT 4-BIT KV (unlike 3.8): KV isn't what grows. Both all-GPU tries,
-  # q4_0 @ 262,144 and q8_0/q4_0 @ 196,608, died allocating the MTP context's
-  # prompt compute buffer (1,037 / 804 MiB), on top of the target's own. That's
-  # ≈ ubatch * ctx * 4 B per context, so it scales with ctx and ubatch, not
-  # cache type. A smaller ubatch is the lever there, at some prefill cost.
-  #
-  # RECALL + DEPTH (RECALL=70 try-ctx.sh, this config): 160,738 tok of real
-  # nixos/modules source, invented option at 70%: value and file exact, with
-  # thinking off. Prefill 2,079 tok/s cold (77 s; experts in RAM didn't hurt
-  # it), decode at that depth 92 tok/s on code. Short context: code 131 tok/s
-  # (75% MTP acceptance), prose 96. Qwen3.8 at 222K: prefill 640, decode 33.
+  # Options at 294,912 (RECALL=70: 244K tok of nixos/modules, needle found by
+  # all). Decode prose/code short, prefill and code decode at 244K deep:
+  #   MTP, ub 1024, n-cpu-moe 10   73/101   1,434 tok/s   63 tok/s
+  #   MTP, ub  512, n-cpu-moe  7   84/121   1,178 tok/s   67 tok/s   <- this
+  #   no MTP, ub 1024, n-cpu-moe 4 99/101   2,256 tok/s   38 tok/s
+  #   no MTP, ub  512, n-cpu-moe 2 106/111  2,048 tok/s   39 tok/s
+  # MTP adds nothing on short prose (119 vs 121 tok/s at 128K) but ~75% deep in
+  # context: each pass reads the whole KV once and verifies ~2 tokens. Agentic
+  # turns are mostly decode at depth, with small cached prefills, so that wins
+  # over the 2x cold prefill (207 s vs 108 s for 244K). Clients cap at 283,000
+  # so they compact at ~250K; changing ctx-size means changing those too
+  # (librechat.nix, opencode.nix, vscode.nix, pi.nix, clg's compact window).
+  # For comparison, Qwen3.8-27B at 222K: prefill 640, decode 33.
   #
   # WHY THE PROJECTOR IN RAM (no-mmproj-offload): ~0 VRAM instead of ~0.9 GiB;
   # an image costs a second or so of CPU encode. Text decode is unaffected.
@@ -236,10 +234,10 @@
       no-mmproj-offload = true;
       lazy-mode = "on";
       override-tensor = "per_layer_token_embd=CPU";
-      ctx-size = 196608;
-      n-cpu-moe = 4;
+      ctx-size = 294912;
+      n-cpu-moe = 7;
       batch-size = 4096;
-      ubatch-size = 1024;
+      ubatch-size = 512;
       n-gpu-layers = 99;
       flash-attn = "on";
       cache-type-k = "q8_0";

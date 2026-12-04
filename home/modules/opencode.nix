@@ -54,14 +54,14 @@ in
           #   16k window).
           #
           # Trigger is `usable = context - maxOutputTokens`, so this compacts
-          # at ~152,232 tokens: the reply (thinking included) and the
+          # at ~250,232 tokens: the reply (thinking included) and the
           # compaction request itself must still fit. Keep `context` in sync
           # with ctx-size in hosts/genghis/configuration.nix minus headroom
-          # (the server allocates 196608). `output` is sized for thinking:
+          # (the server allocates 294912). `output` is sized for thinking:
           # the answer follows </think>, so 8K returned empty on 3.8; 32K is
           # Qwen's own agentic eval budget.
           limit = {
-            context = 185000;
+            context = 283000;
             output = 32768;
           };
           # Same story as `limit`: a custom model defaults to text-only, and

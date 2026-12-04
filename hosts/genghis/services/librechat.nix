@@ -49,16 +49,16 @@ let
         - name: "qwen4-35b-a3b-local"
           label: "Qwen4-35B-A3B (local)"
           default: true
-          description: "Local Qwen4 via llama.cpp, 185k context, vision"
+          description: "Local Qwen4 via llama.cpp, 283k context, vision"
           preset:
             endpoint: "llamacpp"
             model: "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"
-            # Server reserves -c 196608 (see configuration.nix); stay under it
+            # Server reserves -c 294912 (see configuration.nix); stay under it
             # to leave room for output. The server thinks by default and the
             # answer follows </think>, so max_tokens must cover the thinking
             # too — 8192 returned empty replies on 3.8. Sampling = the card's
             # thinking row.
-            maxContextTokens: 185000
+            maxContextTokens: 283000
             max_tokens: 32768
             temperature: 1.0
             top_p: 0.95

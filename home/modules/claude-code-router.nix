@@ -240,12 +240,12 @@ let
 
   # Everything on genghis, side calls and subagents included: they arrive as
   # the tier aliases (haiku for titles/Explore, sonnet/opus for some agents),
-  # which ccr would otherwise send to OpenRouter. 185K matches opencode's and
-  # LibreChat's cap for the same server: -c 196608 (see
+  # which ccr would otherwise send to OpenRouter. 283K matches opencode's and
+  # LibreChat's cap for the same server: -c 294912 (see
   # hosts/genghis/configuration.nix).
   clg = launcher "clg" ({
     ANTHROPIC_MODEL = "qwen";
-    CLAUDE_CODE_AUTO_COMPACT_WINDOW = 185000;
+    CLAUDE_CODE_AUTO_COMPACT_WINDOW = 283000;
     # Titles and Explore are small, frequent calls: xhigh would stall them.
     ANTHROPIC_DEFAULT_HAIKU_MODEL = "qwen-high";
   } // lib.genAttrs
