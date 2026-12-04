@@ -158,13 +158,15 @@
   #   65,536 ctx -> 21,569 MiB    131,072 ctx -> 23,173 MiB (of 24,576)
   # So ~25 KB/token (1,604 MiB per 64K), twice the per-layer KV arithmetic
   # (10 attention layers * 2 KV heads * 256 * 2 ≈ 12 KB/tok at q8_0), on top
-  # of ~20.3 GiB that doesn't scale with context. 131,072 leaves 1.37 GiB;
-  # 196,608 would need ~0.2 GiB more than the card has. Going past 128K means
-  # freeing VRAM first (try-ctx.sh -- --n-cpu-moe N moves the first N layers'
-  # experts to RAM) and raising the client caps too (librechat.nix,
-  # opencode.nix, vscode.nix, pi.nix, clg's compact window).
-  # Speed at ~6K ctx: prompt ~1,500 tok/s, decode 65-87 tok/s, MTP acceptance
-  # 0.5-0.97 (mean draft length 2.0-2.9).
+  # of ~20.3 GiB that doesn't scale with context; 196,608 all on the GPU would
+  # need ~0.2 GiB more than the card has. n-cpu-moe keeps the first N layers'
+  # experts in RAM instead (~0.4 GiB each). Same probe, 300-word reply:
+  #   131,072  n-cpu-moe 0   1.37 GiB free   124 tok/s
+  #   196,608  n-cpu-moe 4   1.33 GiB free    99 tok/s   <- this
+  #   262,144  n-cpu-moe 8   1.40 GiB free    75 tok/s
+  # -20% decode for +50% context was worth it; -40% for 256K wasn't. Changing
+  # ctx-size means changing the client caps too (librechat.nix, opencode.nix,
+  # vscode.nix, pi.nix, clg's compact window).
   #
   # WHY THE PROJECTOR IN RAM (no-mmproj-offload): ~0 VRAM instead of ~0.9 GiB;
   # an image costs a second or so of CPU encode. Text decode is unaffected.
@@ -222,7 +224,8 @@
       no-mmproj-offload = true;
       lazy-mode = "on";
       override-tensor = "per_layer_token_embd=CPU";
-      ctx-size = 131072;
+      ctx-size = 196608;
+      n-cpu-moe = 4;
       batch-size = 4096;
       ubatch-size = 1024;
       n-gpu-layers = 99;

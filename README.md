@@ -54,7 +54,7 @@ hosts/<host>/
 
 **On genghis** (local LLM stack):
 
-- llama.cpp serving Qwen4-35B-A3B-UD-IQ4_XS at 128K ctx, vision (OpenAI-compat at `:8080`)
+- llama.cpp serving Qwen4-35B-A3B-UD-IQ4_XS at 192K ctx, vision (OpenAI-compat at `:8080`)
 - LibreChat — chat UI with memory, web search, RAG (Mongo + pgvector + TEI)
 - Odysseus — pewdiepie's alternative chat UI for comparison
 - SearXNG — metasearch (host-native at `:8888`)

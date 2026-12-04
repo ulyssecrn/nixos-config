@@ -66,7 +66,7 @@
           url = "http://genghis:8080/v1/chat/completions";
           toolCalling = true;
           vision = true;
-          maxInputTokens = 98000;   # server -c 131072, minus the output budget
+          maxInputTokens = 163000;  # server -c 196608, minus the output budget
           maxOutputTokens = 32768;  # thinks by default; the answer follows </think>, so 8K came back empty on 3.8
         }
       ];

@@ -148,12 +148,12 @@ record). Add new work here rather than scattering it across other files.
   id, `originator: codex_cli_rs`), unlike opencode's sanctioned integration.
   Models are 272K, so it'd want its own launcher window like `clg`.
 - [ ] **Bring up Qwen4-35B-A3B on genghis** (config written 2026-12-04: UD-IQ4_XS,
-  q8_0 KV @ 131,072, llama.cpp b12974 override in
-  `hosts/genghis/configuration.nix`). Live since 2026-12-04; VRAM (23.2 of 24 GB,
-  so 128K stays) and short-context speed are recorded in the genghis comment.
+  q8_0 KV @ 196,608 with n-cpu-moe 4, llama.cpp b12974 override in
+  `hosts/genghis/configuration.nix`). Live since 2026-12-04; the VRAM and
+  speed probes behind 192K are recorded in the genghis comment.
   - Measure long-context recall like the 3.8 probes, and decode at 50K+.
-  - Try `try-ctx.sh 196608 -- --n-cpu-moe 4` (and 262144 with N≈10): if decode
-    stays near 70 tok/s, raise ctx-size and the client caps.
+  - Check prefill speed on a long prompt (50K+) with n-cpu-moe 4 vs 0: the
+    probe only timed a 37-token prompt. If it hurts, go back to 128K all-GPU.
   - If it's worse than Qwen3.8-27B on real `clg` tasks, revert this commit (the
     3.8 GGUFs are still in `/models`).
   - Drop the llama.cpp `overrideAttrs` once nixpkgs ships ≥ b12969.
