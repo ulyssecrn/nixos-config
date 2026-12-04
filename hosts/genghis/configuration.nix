@@ -157,12 +157,13 @@
   # KV math (40 layers; only the 10 sparse-attention ones grow KV, 2 KV heads):
   #   per_token ≈ 10 * 2 * 256 * 2 + MTP layer 1,024 + indexer ~320
   #             ≈ 11,600 * bpe -> q8_0 ≈ 12.3 KB/tok -> 131,072 ctx ≈ 1.5 GiB
-  # 131,072 @ q8_0 is an ESTIMATE, not a measurement. Qwen3.8 needed
-  # 2.8-3.5 GiB here beyond weights+KV (CUDA context, compute buffers), which
-  # leaves just enough. Qwen4's hidden size is 2048 vs 5120, so the real
-  # overhead is likely smaller: probe 196,608 / 262,144 (and q4_0) with
-  # scripts/try-ctx.sh, then raise ctx-size together with the client caps
-  # (librechat.nix, opencode.nix, vscode.nix, clg's compact window).
+  # Measured 2026-12-04: llama-server holds 23,164 MiB of 24,576, so ~1.4 GiB
+  # free; the non-KV overhead came out ~1.5 GiB above this estimate. 192K at
+  # q8_0 would leave ~0.6 GiB, too thin; 192K needs q4_0 KV, not worth the
+  # recall hit. Raising it means raising the client caps too (librechat.nix,
+  # opencode.nix, vscode.nix, pi.nix, clg's compact window).
+  # Speed at ~6K ctx: prompt ~1,500 tok/s, decode 65-87 tok/s, MTP acceptance
+  # 0.5-0.97 (mean draft length 2.0-2.9).
   #
   # WHY THE PROJECTOR IN RAM (no-mmproj-offload): ~0 VRAM instead of ~0.9 GiB;
   # an image costs a second or so of CPU encode. Text decode is unaffected.

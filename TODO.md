@@ -148,17 +148,10 @@ record). Add new work here rather than scattering it across other files.
   id, `originator: codex_cli_rs`), unlike opencode's sanctioned integration.
   Models are 272K, so it'd want its own launcher window like `clg`.
 - [ ] **Bring up Qwen4-35B-A3B on genghis** (config written 2026-12-04: UD-IQ4_XS,
-  q8_0 KV @ 131,072 — an estimate; llama.cpp b12974 override in
-  `hosts/genghis/configuration.nix`). Download is in `~/qwen4-dl`; then:
-  - `sudo mv ~/qwen4-dl/* /models/ && sudo chown root:root /models/Qwen4-*`,
-    `nrs`, check `systemctl status llama-cpp` and one LibreChat + one `clg` turn.
-  - Probe real headroom: `sudo systemctl stop llama-cpp`, then
-    `hosts/genghis/scripts/try-ctx.sh 196608` / `262144` (and `q4_0`). Raise
-    `ctx-size` with the client caps (librechat 120000, opencode 120000, vscode
-    98000, `clg` compact window 120000), and replace the KV estimate in the
-    genghis comment with the measured numbers.
-  - Measure decode (code vs prose, MTP acceptance) and long-context recall like
-    the 3.8 probes, and record them in the genghis comment.
+  q8_0 KV @ 131,072, llama.cpp b12974 override in
+  `hosts/genghis/configuration.nix`). Live since 2026-12-04; VRAM (23.2 of 24 GB,
+  so 128K stays) and short-context speed are recorded in the genghis comment.
+  - Measure long-context recall like the 3.8 probes, and decode at 50K+.
   - If it's worse than Qwen3.8-27B on real `clg` tasks, revert this commit (the
     3.8 GGUFs are still in `/models`).
   - Drop the llama.cpp `overrideAttrs` once nixpkgs ships ≥ b12969.
