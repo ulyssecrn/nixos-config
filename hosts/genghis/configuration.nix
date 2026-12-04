@@ -154,13 +154,14 @@
   # the first file goes to VRAM: the MoE weights plus the embedded MTP head,
   # 19.11 GiB (Unsloth's 24 GB pick).
   #
-  # KV math (40 layers; only the 10 sparse-attention ones grow KV, 2 KV heads):
-  #   per_token ≈ 10 * 2 * 256 * 2 + MTP layer 1,024 + indexer ~320
-  #             ≈ 11,600 * bpe -> q8_0 ≈ 12.3 KB/tok -> 131,072 ctx ≈ 1.5 GiB
-  # Measured 2026-12-04: llama-server holds 23,164 MiB of 24,576, so ~1.4 GiB
-  # free; the non-KV overhead came out ~1.5 GiB above this estimate. 192K at
-  # q8_0 would leave ~0.6 GiB, too thin; 192K needs q4_0 KV, not worth the
-  # recall hit. Raising it means raising the client caps too (librechat.nix,
+  # VRAM, measured 2026-12-04 with scripts/try-ctx.sh (q8_0 KV, ub 1024):
+  #   65,536 ctx -> 21,569 MiB    131,072 ctx -> 23,173 MiB (of 24,576)
+  # So ~25 KB/token (1,604 MiB per 64K), twice the per-layer KV arithmetic
+  # (10 attention layers * 2 KV heads * 256 * 2 ≈ 12 KB/tok at q8_0), on top
+  # of ~20.3 GiB that doesn't scale with context. 131,072 leaves 1.37 GiB;
+  # 196,608 would need ~0.2 GiB more than the card has. Going past 128K means
+  # freeing VRAM first (try-ctx.sh -- --n-cpu-moe N moves the first N layers'
+  # experts to RAM) and raising the client caps too (librechat.nix,
   # opencode.nix, vscode.nix, pi.nix, clg's compact window).
   # Speed at ~6K ctx: prompt ~1,500 tok/s, decode 65-87 tok/s, MTP acceptance
   # 0.5-0.97 (mean draft length 2.0-2.9).

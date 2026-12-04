@@ -10,18 +10,26 @@
 # — it boots, answers correctly, and every VRAM figure is meaningless. That cost a
 # whole test round on 2026-08-27. See the CUDA notes in AGENTS.md.
 #
-# Usage: try-ctx.sh <ctx> [ubatch] [kv-type] [model-path]
-#   try-ctx.sh 196608                 # q8_0 KV, ub 1024, Qwen4 UD-IQ4_XS
+# Usage: try-ctx.sh <ctx> [ubatch] [kv-type] [model-path] [-- extra llama-server flags]
+#   try-ctx.sh 196608                       # q8_0 KV, ub 1024, Qwen4 UD-IQ4_XS
 #   try-ctx.sh 262144 512 q5_1
+#   try-ctx.sh 196608 1024 q8_0/q4_0        # K/V types differ
+#   try-ctx.sh 196608 -- --n-cpu-moe 4      # experts of the first 4 layers in RAM
 set -u
 
-CTX="${1:?usage: try-ctx.sh <ctx> [ubatch] [kv-type] [model-path]}"
-UB="${2:-1024}"
-KV="${3:-q8_0}"
-MODEL="${4:-/models/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf}"
+POS=()
+while [ $# -gt 0 ] && [ "$1" != "--" ]; do POS+=("$1"); shift; done
+[ "${1:-}" = "--" ] && shift
+EXTRA=("$@")
+
+CTX="${POS[0]:?usage: try-ctx.sh <ctx> [ubatch] [kv-type] [model-path] [-- flags]}"
+UB="${POS[1]:-1024}"
+KV="${POS[2]:-q8_0}"
+MODEL="${POS[3]:-/models/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf}"
 PORT="${PORT:-8081}"
 LOGDIR="${XDG_RUNTIME_DIR:-/tmp}"
-LOG="$LOGDIR/try-ctx-$CTX-$KV.log"
+TAG=$(printf '%s' "${EXTRA[*]}" | tr -cs 'A-Za-z0-9' '_')
+LOG="$LOGDIR/try-ctx-$CTX-${KV//\//-}${TAG:+-$TAG}.log"
 
 # Resolve the binary from the running unit so this doesn't rot on every rebuild.
 BIN=$(systemctl show llama-cpp -p ExecStart --value 2>/dev/null \
@@ -50,15 +58,15 @@ echo "binary: $BIN"
 "$BIN" --host 127.0.0.1 --port "$PORT" -m "$MODEL" \
   -c "$CTX" -b 4096 -ub "$UB" -ngl 99 -fa on \
   --lazy-mode on -ot per_layer_token_embd=CPU \
-  --cache-type-k "$KV" --cache-type-v "$KV" \
+  --cache-type-k "${KV%%/*}" --cache-type-v "${KV##*/}" \
   -np 1 --spec-type draft-mtp --spec-draft-n-max 2 \
   --jinja --reasoning off --reasoning-format deepseek \
   --temp 0.6 --top-p 0.95 --top-k 20 --min-p 0.0 --repeat-penalty 1.0 \
-  > "$LOG" 2>&1 &
+  "${EXTRA[@]}" > "$LOG" 2>&1 &
 PID=$!
 trap 'kill $PID 2>/dev/null; wait $PID 2>/dev/null' EXIT
 
-printf "ctx=%s ub=%s kv=%s booting" "$CTX" "$UB" "$KV"
+printf "ctx=%s ub=%s kv=%s %s booting" "$CTX" "$UB" "$KV" "${EXTRA[*]}"
 for _ in $(seq 1 180); do
   curl -sf "http://127.0.0.1:$PORT/health" >/dev/null 2>&1 && break
   kill -0 $PID 2>/dev/null || { echo " DIED"; tail -15 "$LOG"; exit 1; }
@@ -83,9 +91,11 @@ USED=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits)
 awk -v u="$USED" 'BEGIN{printf "VRAM: %s MiB used / 24576  ->  %.2f GiB free\n", u, (24576-u)/1024}'
 grep -iE "KV self|n_ctx +=|n_ctx_slot" "$LOG" | head -4
 
+# A few hundred tokens of prose: a one-word reply times a single MTP step, not
+# decode (it read 8.6 tok/s on a server doing 70+).
 echo "--- functional probe (decode should be >40 tok/s on GPU) ---"
 curl -s --max-time 120 "http://127.0.0.1:$PORT/v1/chat/completions" \
   -H 'Content-Type: application/json' \
-  -d '{"messages":[{"role":"user","content":"Reply with exactly: OK"}],"max_tokens":10}' >/dev/null
-grep "print_timing" "$LOG" | tail -3
+  -d '{"messages":[{"role":"user","content":"Write a 300-word story about a lighthouse keeper."}],"max_tokens":500}' >/dev/null
+grep -E "eval time|draft acceptance" "$LOG" | tail -3 | sed 's/.*task [0-9]* | *//'
 echo "log: $LOG"
