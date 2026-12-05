@@ -34,21 +34,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # hermes patches patchelf with a fix that only applies to 0.19.x, and nixpkgs
-    # went back 0.19.2 -> 0.15.2 in Nov 2026, so on our nixpkgs the patch fails
-    # and the hermes build dies. Pin it to the last unstable rev with 0.19.2 (an
-    # explicit rev: dropping `follows` alone re-resolves to latest unstable
-    # rather than hermes's own lock). Restore `follows = "nixpkgs"` once
-    # upstream gates the patch on the patchelf version.
-    nixpkgs-hermes.url = "github:NixOS/nixpkgs/02c087f3fe673c9e317f206a627cb6b910336dbe";
-    # Pinned to the last rev that builds: f578714 (2026-11-15) ships a stale
-    # pnpmDeps hash for hermes-tui (ERR_PNPM_NO_OFFLINE_TARBALL). Unpin once
-    # upstream refreshes it.
-    hermes-agent = {
-      url = "github:NousResearch/hermes-agent/4b40ffb0ad6d7da5d3260f5e499e1691508dd4d5";
-      inputs.nixpkgs.follows = "nixpkgs-hermes";
-    };
-
     # Agent skills packs — plain repos of SKILL.md folders, not flakes. Consumed
     # by home/modules/skills/ and shared across claude-code/codex/
     # opencode. `flake = false` so it's just a pinned source tree the flake-bot
@@ -97,7 +82,6 @@
     nixosConfigurations.genghis = mkHost {
       system = "x86_64-linux";
       hostName = "genghis";
-      extraModules = [ inputs.hermes-agent.nixosModules.default ];
     };
 
     # ── Odin ─────────────────────────────────────────────────────────
@@ -133,7 +117,7 @@
 
     # ── Hannibal ─────────────────────────────────────────────────────
     # Raspberry Pi 5 — LAN server. nixos-raspberrypi provides its own builder
-    # (its rpi-linux kernel + firmware + bootloader); pinned to nixos-25.11.
+    # (its rpi-linux kernel + firmware + bootloader); home-manager-stable tracks its nixpkgs release.
     nixosConfigurations.hannibal = mkHost {
       hostName = "hannibal";
       builder = nixos-raspberrypi.lib.nixosSystem;

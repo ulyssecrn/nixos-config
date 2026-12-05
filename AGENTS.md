@@ -14,11 +14,11 @@ separate channel.
 | Host       | Arch    | Role                                                       |
 |------------|---------|------------------------------------------------------------|
 | `atilla`   | x86_64  | Storage + services (Jellyfin, Nextcloud, *arr, restic)     |
-| `genghis`  | x86_64  | Headless server + NVIDIA 3090, GPU dedicated to llama.cpp  |
+| `genghis`  | x86_64  | Headless server + NVIDIA 3090, GPU dedicated to llama.cpp; a Steam session stops it for occasional gaming |
 | `hannibal` | aarch64 | Raspberry Pi (Pi-hole, small services)                     |
 | `lafayette`| x86_64  | ThinkCentre M900 Tiny, headless, on the US LAN (not France) |
 | `loki`     | x86_64  | ThinkPad X1 Carbon Gen 13 (laptop)                         |
-| `odin`     | aarch64 | MacBook Pro M1 Pro (Asahi Linux)                           |
+| `odin`     | aarch64 | MacBook Pro M1 Pro (Asahi Linux). Retired, don't work on it |
 
 All hosts are on Tailscale. Reverse-proxy through
 atilla's Caddy.

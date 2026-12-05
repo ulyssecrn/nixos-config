@@ -9,18 +9,14 @@
       ../../system/profiles/base.nix
       ../../system/profiles/server.nix
       ../../system/profiles/x86/gaming.nix
-      ../../system/profiles/x86/virtualisation.nix
       ../../system/profiles/x86/containers.nix
       ./services/gaming.nix
       ./services/searxng.nix
-      ./services/odysseus.nix
       ./services/librechat.nix
       ./services/firecrawl.nix
       ./services/restic.nix
       ./services/nix-cache.nix
       ./services/flake-bot.nix
-      ./services/hermes.nix
-      ./services/protonmail-bridge.nix
     ];
 
   # ── Boot & Kernel ───────────────────────────────────────────────────
@@ -244,7 +240,7 @@
       cache-type-v = "q8_0";
       parallel = 1;
       # The single slot is shared by every client (clg's side calls, LibreChat,
-      # Hermes); this host-RAM cache is what restores a conversation after
+      # opencode, pi); this host-RAM cache is what restores a conversation after
       # another client took the slot. At the 8 GiB default, Qwen3.8's entries
       # (~4.5 GiB at 45K tok) evicted each other and forced full re-prefills.
       cache-ram = 24576;
@@ -259,11 +255,6 @@
       min-p = 0.0;
       repeat-penalty = 1.0;
     };
-  };
-
-  programs.alvr = {
-    enable = true;
-    openFirewall = true;
   };
 
   # ── Tailscale ───────────────────────────────────────────────────────

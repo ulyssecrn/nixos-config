@@ -17,7 +17,7 @@ record). Add new work here rather than scattering it across other files.
   2026-11-05). Nothing references the 980 any more; its btrfs signature is
   gone and `nvme0n1p1` holds only an old copy of the ESP. Its `SsdMediaErrors` alerts are now
   noise — ignore until it's out. Still free in the box: WD Blue 500G SATA SSD
-  (empty LUKS, ex-cache). Not backed up: `/var/lib/matrix-conduit`.
+  (empty LUKS, ex-cache).
 
 - [ ] **lafayette (ThinkCentre M900, US LAN 10.20.20.0/24)** — DEPLOYED as a
   base server (`hosts/lafayette/`): advertises its LAN + a US residential exit
@@ -76,8 +76,8 @@ record). Add new work here rather than scattering it across other files.
 - [ ] **loki: niri + Noctalia trial** (2026-12-04) — second session next to
   Hyprland, picked with F3 in tuigreet (`home/modules/niri.nix`,
   `home/modules/noctalia.nix`). Colours come from `home/palette.nix`, which is
-  now the single fleet palette (Stylix, statusline, pi footer, herdr, Hermes
-  skin, Noctalia). Check on first login: tray icons show, lock and fingerprint
+  now the single fleet palette (Stylix, statusline, pi footer, herdr,
+  Noctalia). Check on first login: tray icons show, lock and fingerprint
   work, lid close locks, idle lock 1 min / suspend 2 min, the desk ultrawide
   lands left. If niri sticks: drop Hyprland, waybar, dunst, hypridle, hyprlock,
   rofi. If not: delete the two modules and `programs.niri` in loki's config.
@@ -107,22 +107,6 @@ record). Add new work here rather than scattering it across other files.
 
 ## Atilla migrations / ops
 
-- [ ] **sabnzbd `configFile` → `settings`** — deprecated, one eval warning. Not
-  a rename: `configFile` points the service at the carried-over
-  `/srv/appdata/binhex-sabnzbd/sabnzbd.ini` (servers, categories, API key,
-  host_whitelist), whereas `settings` makes Nix *generate* the ini, so the whole
-  thing has to be transcribed. Credentials must not land in the store — the
-  module provides `secretFiles` (ini fragments merged at start, kept outside the
-  store like our other `/var/lib/<svc>/env` secrets) and `secretValues`
-  (placeholder substitution via `replace-secret`). Keep `allowConfigWrite = true`
-  or the web UI goes read-only. Note `configFile`'s default already flips to
-  `null` at `stateVersion` 26.05, so this becomes forced on the next major bump —
-  atilla is on 25.11.
-  No half-measures possible: while `configFile != null` the module short-circuits
-  (`publicSettingsIni`/`sabnzbdIniPath` become the file, and the `config_merge.py`
-  preStart only exists when it's null), so anything put in `settings` is silently
-  ignored — including the module's own defaults. It's one atomic switch.
-
 - [ ] **Calibre / calibre-web** — containerize on NixOS. Low priority. Configs
   preserved at `/srv/appdata/{calibre,calibre-web}`.
 - [ ] **Jellyfin flickering thumbnails** — some library posters appear then
@@ -139,18 +123,7 @@ record). Add new work here rather than scattering it across other files.
 
 ## AI stack (genghis)
 
-- [ ] **Hermes agent** — DEPLOYED on genghis (podman container mode →
-  local llama.cpp; `hosts/genghis/services/hermes.nix`). Trialling it as a
-  personal agent. Interaction = the web dashboard (genghis :9119, basic-auth login),
-  reverse-proxied by atilla caddy at `hermes.corne.sh` like the other
-  services. Messaging: Signal rejected (send-as-you risk on own account,
-  dedicated-number friction); no Telegram (cloud). **Matrix is deployed** —
-  conduit on atilla (`hosts/atilla/services/matrix.nix`), single-user,
-  non-federating, reached from genghis at `http://10.10.10.10:6167`. Remaining
-  candidate if alerts are wanted: **ntfy**. See [[reference_hermes_agent_nixos]].
-- [ ] **Firecrawl MCP** — Hermes already uses firecrawl as its extraction backend
-  (`hermes.nix`, `extract_backend = "firecrawl"`). Still missing: firecrawl-mcp
-  wired as a tool for ad-hoc URL scraping, against the self-hosted instance at
+- [ ] **Firecrawl MCP** — firecrawl-mcp wired as a tool for ad-hoc URL scraping, against the self-hosted instance at
   `http://host.containers.internal:3002`.
 - [ ] **Codex subscription in claude-code-router** (loki,
   `home/modules/claude-code-router.nix`) — deferred on ToS grounds. Path:
@@ -185,48 +158,17 @@ record). Add new work here rather than scattering it across other files.
   - *Search* — confirm Qwen actually reaches for searxng; if not, strengthen
     `searchHint`.
   - *OpenRouter spend* — check the activity page; Kimi K3 is the pricey one.
-- [ ] **LibreChat + Hermes under thinking-by-default** — both think at the
+- [ ] **LibreChat under thinking-by-default** — it thinks at the
   template's default effort (`high` on Qwen4) unless they ask otherwise.
   LibreChat's preset got 32K output, but its auto-titles use a small budget and
-  may come back empty; Hermes sets no max_tokens. Untested — run one chat in
-  each.
-- [ ] **Drop genghis's gaming leftovers** — it's headless now (GPU is
-  llama.cpp's), but still imports `system/profiles/x86/gaming.nix`,
-  `./services/gaming.nix` and enables `programs.alvr`.
-
+  may come back empty. Untested — run one chat.
 ## Watch / blocked (no action unless triggered)
-
-- **hermes-agent nixpkgs pinned to `02c087f`** (`nixpkgs-hermes` in
-  `flake.nix`) — hermes's `nix/pm-packages.nix` applies a patchelf fix
-  written for 0.19.x, and nixpkgs went back to 0.15.2 in Nov 2026, so on our
-  nixpkgs the patch fails and the genghis build breaks. Once upstream gates the
-  patch on the patchelf version (or nixpkgs moves to a patchelf that includes the
-  fix), switch back to `inputs.nixpkgs.follows = "nixpkgs"` and drop
-  `nixpkgs-hermes`. hermes-agent itself is also pinned to `4b40ffb` because
-  `f578714` (2026-11-15) has a stale `hermes-tui` pnpmDeps hash. Unpin once a
-  newer upstream rev builds; the bot won't bump hermes until then.
-
-- **flake-bot's nix-update is patched** (`hosts/genghis/services/flake-bot.nix`)
-  — nix-update 1.16.0 gets the flake's store copy from `nix flake metadata`,
-  which no longer copies it as of Nix 2.35, so `nix-update --flake` died with
-  `opening file "/nix/store/...-source"` (2026-11-21 run). The patch makes it use
-  `nix flake archive`. Drop the override once upstream nix-update fixes it, and
-  check after each nix-update version bump (`--replace-fail` breaks the build if
-  the line changes).
 
 - **lazyvim-nix pinned to `5fd3c18`** (`flake.nix`) — `30f8896` (#115) names
   dev-path dirs `owner--repo`, which breaks lazy.nvim's module→plugin lookup:
   nvim errors on start with "Failed to run `config` for lualine.nvim" (trouble
   `sources/init.lua:41`). Unpin once pfassina/lazyvim-nix#119 (issue #117)
   merges; the bot won't bump lazyvim until then.
-
-- **loki LNL xe hang canary** (`hosts/loki/configuration.nix`) — forcewake
-  kernel patch dropped 2026-10-24 now that 7.3 carries the upstream fix.
-  `nmi_watchdog=1` + `panic=10` stay as a canary; if `journalctl --list-boots`
-  shows no unexpected reboots ~2 weeks after the first boot on the unpatched
-  kernel, delete them and this item. As of 2026-11-05 loki hadn't rebooted
-  since 2026-10-22, so it was still running the patched kernel and the clock
-  hadn't started.
 
 - **claude-code-router 2.0.0 workarounds** (`home/modules/claude-code-router.nix`)
   — its image agent is broken for streamed responses (raw bytes into a text SSE
@@ -249,13 +191,6 @@ record). Add new work here rather than scattering it across other files.
   separate **XBOOTLDR** partition carved from the Linux side (leaves the
   BitLocker Windows partitions untouched) — growing `p1` in place is blocked by
   the adjacent BitLocker partition. Live-USB job; not worth it unless it annoys.
-- **sabnzbd fully-declarative** (deferred; act only when nixpkgs removes the
-  deprecated `configFile`) — we intentionally keep `configFile` pointing at the
-  reused binhex `sabnzbd.ini`. Going declarative = translate the ini into
-  `services.sabnzbd.settings`, externalize Newshosting creds + API key via
-  `secretFiles`, and relocate state `/srv/appdata/binhex-sabnzbd` → `/var/lib/sabnzbd`
-  (queue/history). Real work + breakage risk (module option defaults clobber
-  port/host/inet_exposure); the deprecation warning is harmless until removal.
 - **Loki CPU stuck at 400 MHz** — the thermald-flag fix FAILED. Next experiment:
   disable TLP and observe. Still need to know whether it hits on AC, battery, or
   both. ThinkPad X1 Gen 13 / Lunar Lake firmware quirk.
@@ -308,25 +243,12 @@ record). Add new work here rather than scattering it across other files.
   `hosts/genghis/services/librechat.nix`, `home/modules/opencode.nix` (opencode),
   `home/modules/vscode.nix` (Copilot BYOK) and `home/modules/pi.nix`. A model bump = 5 edits. Needs a
   flake-level attr or a tiny shared module.
-  Confirmed by the 2026-08-15 3.6→3.8 bump: it was actually 6 files once
-  `hermes.nix` (model label) and `README.md` are counted.
+  Confirmed by the 2026-08-15 3.6→3.8 bump: `README.md` makes it 6.
 - **LSIO container boilerplate** — `TZ`/`PUID`/`PGID`/`UMASK` +
   `RequiresMountsFor` copy-pasted across ~7 atilla containers.
 - **Two fleet IP maps** — `system/profiles/base.nix` (`networking.hosts`) vs
   `home/profiles/base.nix` (ssh `settings`). Cosmetic; they serve different
   layers (NSS vs ssh).
-- **Discord → Matrix for notifications** (vague, not scheduled) — consumers are
-  `system/modules/restic-notify.nix`, `hosts/genghis/services/flake-bot.nix`,
-  `hosts/atilla/services/zed.nix` (slack-format zedlet), plus Sonarr/Radarr and
-  Uptime Kuma configured in their own UIs. Only partially sensible: conduit runs
-  *on atilla*, so anything that fires while atilla is down (Kuma, restic, ZED)
-  must stay on an off-atilla channel — Discord's whole value here is being
-  external. Safe to move: flake-bot (genghis, never urgent) and Sonarr/Radarr
-  (app events) via their Custom Script notifier. Kuma has native Matrix, the
-  curl-based ones are a one-line swap to `/_matrix/client/v3/rooms/{room}/send/
-  m.room.message`. Doing the whole lot properly means a homeserver off atilla
-  (ch-vps, next to Pangolin). Also verify Element push actually works —
-  conduit's push support is its weak spot.
 
 ## Recently shipped (don't re-propose)
 
@@ -365,7 +287,7 @@ record). Add new work here rather than scattering it across other files.
   `system/profiles/x86/containers.nix`, opt-in via `io.containers.autoupdate =
   "registry"` label). Labeled: **qbittorrent, prowlarr, tracearr** on atilla, and
   every `:latest` image on genghis (librechat, rag-api, tei, firecrawl-api/
-  playwright/nuq-postgres, chromadb). tracearr is
+  playwright/nuq-postgres). tracearr is
   an *accepted risk* — its bundled postgres could break on a major bump, but it's
   non-critical + replaceable (pg_upgrade or wipe `/srv/appdata/tracearr/postgres`
   to fix). Deliberately NOT labeled (critical coupled DBs, update by hand w/

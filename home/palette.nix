@@ -1,7 +1,6 @@
 # Fleet colour scheme, as base16 hex without the `#`. A plain attrset rather
 # than Stylix's config.lib.stylix.colors so the things that also run on hosts
-# without Stylix (claude-code + pi on hannibal and lafayette, hermes as a
-# system service) read the same values. Stylix takes it as base16Scheme.
+# without Stylix (claude-code + pi on hannibal and lafayette) read the same values. Stylix takes it as base16Scheme.
 #
 # Gruvbox dark medium, from base16-schemes' gruvbox-dark-medium.yaml (dark hard
 # and material dark medium were tried and dropped). Names that aren't

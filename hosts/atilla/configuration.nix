@@ -20,7 +20,6 @@
     ./services/paperless.nix
     ./services/beancount.nix
     ./services/calibre.nix
-    ./services/matrix.nix
     ./services/caddy.nix
     ./services/monitoring.nix
     ./services/restic.nix

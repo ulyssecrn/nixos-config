@@ -23,12 +23,10 @@
       "http://qbittorrent.corne.sh".extraConfig = "reverse_proxy localhost:8080";
       "http://tracearr.corne.sh".extraConfig    = "reverse_proxy localhost:3000";
       "http://paperless.corne.sh".extraConfig   = "reverse_proxy localhost:28981";
-      "http://odysseus.corne.sh".extraConfig    = "reverse_proxy 10.10.10.9:7000";
       "http://librechat.corne.sh".extraConfig   = "reverse_proxy 10.10.10.9:3080";
       "http://kuma.corne.sh".extraConfig        = "reverse_proxy 100.105.115.86:3001";
       "http://pihole.corne.sh".extraConfig      = "reverse_proxy 10.10.10.11:80";
       "http://searxng.corne.sh".extraConfig     = "reverse_proxy 10.10.10.9:8888";
-      "http://hermes.corne.sh".extraConfig      = "reverse_proxy 10.10.10.9:9119";
       "http://grafana.corne.sh".extraConfig     = "reverse_proxy localhost:3030";
       "http://prometheus.corne.sh".extraConfig  = "reverse_proxy localhost:9090";
 

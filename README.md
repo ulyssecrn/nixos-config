@@ -8,11 +8,11 @@ Hyprland, and a self-hosted LLM stack.
 | Host       | Arch    | Hardware                         | Role                                                                                              |
 |------------|---------|----------------------------------|---------------------------------------------------------------------------------------------------|
 | **atilla**   | x86_64  | Server   | ZFS storage, self-hosted cloud (Nextcloud, Immich, Paperless), media library, Caddy reverse proxy, restic backups |
-| **genghis**  | x86_64  | Desktop + NVIDIA RTX 3090        | Gaming, VR, local LLM stack (llama.cpp + Qwen4, LibreChat, Odysseus, SearXNG, Firecrawl)         |
+| **genghis**  | x86_64  | Desktop + NVIDIA RTX 3090        | Local LLM stack, occasional Steam gaming (llama.cpp + Qwen4, LibreChat, SearXNG, Firecrawl)         |
 | **hannibal** | aarch64 | Raspberry Pi                     | Pi-hole DNS                                                                                       |
 | **lafayette** | x86_64 | ThinkCentre M900 Tiny            | Headless server on the US LAN                                                                     |
 | **loki**     | x86_64  | ThinkPad X1 Carbon Gen 13        | Laptop, Intel Xe GPU, fingerprint, TLP                                                            |
-| **odin**     | aarch64 | MacBook Pro M1 Pro (Asahi Linux) | AZERTY, Widevine Firefox                                                                          |
+| **odin**     | aarch64 | MacBook Pro M1 Pro (Asahi Linux) | Retired, config kept for reference                                                                |
 
 
 ## Structure
@@ -46,7 +46,6 @@ hosts/<host>/
 
 - Media: Jellyfin library + automation stack
 - Cloud: Nextcloud (LSIO), Immich, Paperless-ngx (OCR document archive)
-- Chat: Conduit (Matrix homeserver)
 - Backup: restic → Backblaze B2 (with mariadb-dump timer + Discord/Kuma health notify)
 - Proxy: Caddy (Tailscale/LAN); public access via Pangolin (newt connector)
 - Monitoring: Prometheus + Grafana + Alertmanager, scraping node/smartctl/zfs/nvidia
@@ -56,7 +55,6 @@ hosts/<host>/
 
 - llama.cpp serving Qwen4-35B-A3B-UD-IQ4_XS at 288K ctx, vision (OpenAI-compat at `:8080`)
 - LibreChat — chat UI with memory, web search, RAG (Mongo + pgvector + TEI)
-- Odysseus — pewdiepie's alternative chat UI for comparison
 - SearXNG — metasearch (host-native at `:8888`)
 - Firecrawl — self-hosted web scraper for LibreChat web search
 
@@ -92,7 +90,7 @@ automated `[flake] weekly bot auto update` commits on `main`.
 
 - `nixpkgs` — `nixos-unstable`
 - `home-manager` — `master` (most hosts)
-- `home-manager-stable` — `release-25.11` (hannibal, pinned to raspberrypi flake)
+- `home-manager-stable` — `release-26.05` (hannibal, tracks the raspberrypi flake's nixpkgs)
 - `nixos-apple-silicon` — Asahi support for odin
 - `nixos-hardware` — laptop profile for loki
 - `nixos-raspberrypi` — Pi support for hannibal

@@ -24,7 +24,6 @@
       ff = "fastfetch";
       cl = "claude";
       oc = "opencode";
-      he = "hermes";
       va = "source .venv/bin/activate";
       atilla-initrd = "command ssh atilla-initrd";
       genghis-initrd = "command ssh genghis-initrd";

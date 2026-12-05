@@ -30,8 +30,6 @@ in
       "/var/lib/librechat/uploads"
       "/var/lib/librechat/images"
       "/var/lib/searxng/env"
-      "/var/lib/odysseus/env"
-      "/var/lib/odysseus/data"
       "/var/lib/firecrawl/env"
       dumpsDir
     ];

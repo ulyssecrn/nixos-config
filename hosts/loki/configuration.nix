@@ -27,14 +27,7 @@
 
     kernelPackages = pkgs.linuxPackages_latest;
 
-    # Lunar Lake xe GGTT hang (https://gitlab.freedesktop.org/drm/xe/kernel/-/work_items/7513)
-    # is fixed upstream in 7.3 (a196406a + 0687ec06); loki carried a forcewake
-    # kernel patch until then. These stay as a canary for the first weeks on an
-    # unpatched kernel: a recurrence reboots in 10s instead of freezing, and shows
-    # up in `journalctl --list-boots`. Remove after ~2026-11-07 if it's been clean.
     kernelParams = [
-      "nmi_watchdog=1"              # Helps detect hard lockups
-      "panic=10"                    # reboot after 10s when lockup occurs
       # https://forum.level1techs.com/t/suspend-w-linux-on-lunar-lake-2024-msi-prestige-13-ai-evo-a2vm/
       # "intel_idle.max_cstate=1  " # no effect
       # "xe.enable_psr=0"             # disable psr

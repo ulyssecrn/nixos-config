@@ -205,8 +205,8 @@ in
         ALLOW_SOCIAL_LOGIN = "false";
         ALLOW_SOCIAL_REGISTRATION = "false";
 
-        # Reached via caddy at http://librechat.corne.sh. Same fix as
-        # odysseus — JS bootstrap silently fails if origin isn't allowed.
+        # Reached via caddy at http://librechat.corne.sh. The JS
+        # bootstrap silently fails if origin isn't allowed.
         DOMAIN_CLIENT = "http://librechat.corne.sh";
         DOMAIN_SERVER = "http://librechat.corne.sh";
         ALLOWED_ORIGINS = "http://librechat.corne.sh,http://10.10.10.9:3080";
