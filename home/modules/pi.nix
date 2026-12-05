@@ -16,6 +16,8 @@
 # MCP isn't declared: /mcp writes enable/sign-in state back to
 # ~/.pi/agent/mcp.json, so add servers imperatively, same as codex:
 #   pi mcp add pcbparts --url https://pcbparts.dev/mcp
+#   pi mcp add searxng --env SEARXNG_URL=http://searxng.corne.sh -- mcp-searxng
+# (mcp-searxng is on PATH from opencode.nix; it's pi's only web search.)
 { config, lib, options, pkgs, ... }:
 
 let
