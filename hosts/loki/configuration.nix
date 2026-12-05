@@ -122,6 +122,8 @@
     enable = true;
     useNautilus = false;
   };
+  # Noctalia's battery widget reads UPower; waybar reads sysfs and never needed it.
+  services.upower.enable = true;
 
   # Thermald is enabled by nixos-hardware/lenovo-thinkpad-x1-13th-gen
   # Potential slowness after sleep fix
