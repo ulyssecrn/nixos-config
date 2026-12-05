@@ -76,6 +76,7 @@ in
         "/srv/media/media/books/library"
         "/var/lib/qbittorrent/env"
         "/var/lib/jellyseerr"  # seerr state (DynamicUser → not under /srv/appdata)
+        "/var/lib/sabnzbd"     # ini with server logins + API keys, queue, history
         # calibre-web app.db: users, passwords and SHELVES. Shelves live here,
         # not in the calibre library's metadata.db, so the library path above
         # does not cover them — restoring from that alone would bring the books
