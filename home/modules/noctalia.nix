@@ -12,24 +12,33 @@ let
   # it into the state settings.toml (adding a login box per connector it sees),
   # and that copy wins. Move things with `noctalia msg lockscreen-widgets-edit`,
   # or drop [lockscreen_widgets] from the state file to re-seed from here.
-  lockWidgets = { id, output, w, h }:
+  lockWidgets = { id, output, w, h, clock, date, color ? null }:
     let
-      at = cy: box_width: box_height: {
-        inherit output cy box_width box_height;
-        cx = w / 2;
+      at = { cx, cy }: box_width: box_height: {
+        inherit output cx cy box_width box_height;
         placement_width = w;
         placement_height = h;
       };
-      text = format: { inherit format; center_text = true; background = false; shadow = false; };
+      text = format: { inherit format; center_text = true; background = false; shadow = false; }
+        // lib.optionalAttrs (color != null) { inherit color; };
     in {
-      "lockscreen-clock@${id}" = at (h * 0.3) 560.0 200.0 // { type = "clock"; settings = text "{:%H:%M}"; };
-      "lockscreen-date@${id}" = at (h * 0.3 + 140) 560.0 60.0 // { type = "clock"; settings = text "{:%A %d %B}"; };
-      "lockscreen-login-box@${id}" = at (h - 182) 810.0 196.0 // { type = "login_box"; };
+      "lockscreen-clock@${id}" = at clock 560.0 200.0 // { type = "clock"; settings = text "{:%H:%M}"; };
+      "lockscreen-date@${id}" = at date 560.0 60.0 // { type = "clock"; settings = text "{:%A %d %B}"; };
+      "lockscreen-login-box@${id}" = at { cx = w / 2; cy = h - 182; } 810.0 196.0 // { type = "login_box"; };
     };
 
   lockOutputs = [
-    { id = "eDP-1"; output = "eDP-1"; w = 1920.0; h = 1200.0; }
-    { id = "desk"; output = "Acer Technologies EDA343CUR J0 45360052B2X00"; w = 3440.0; h = 1440.0; }
+    {
+      id = "eDP-1"; output = "eDP-1"; w = 1920.0; h = 1200.0;
+      clock = { cx = 1432.0; cy = 188.0; };
+      date = { cx = 1432.0; cy = 288.0; };
+      color = "primary_container";
+    }
+    {
+      id = "desk"; output = "Acer Technologies EDA343CUR J0 45360052B2X00"; w = 3440.0; h = 1440.0;
+      clock = { cx = 1720.0; cy = 432.0; };
+      date = { cx = 1720.0; cy = 572.0; };
+    }
   ];
   lockLayout = lib.mergeAttrsList (map lockWidgets lockOutputs);
 in
@@ -94,6 +103,10 @@ in
       # Off by default, and nothing else answers polkit prompts under niri.
       shell.polkit_agent = true;
 
+      # First "Battery low" notification at 20% (default 10). The 5% and 2%
+      # critical ones are fixed.
+      battery.warning_threshold = 20;
+
       # Full width, flush with the top edge, laid out like the old waybar:
       # coloured text labels, plain values, no icons. Noctalia has no format
       # strings and colours a widget's label and value alike, so each label is
@@ -138,12 +151,14 @@ in
         network_rx = sysmon "net_rx" // { custom_label = "↓"; };
         network_tx = sysmon "net_tx" // { custom_label = "↑"; };
         volume = value { };
-        battery = value { };
+        # No text-only way to show charging: the glyph after the percentage
+        # turns into a battery with a bolt while charging.
+        battery = value { show_glyph = true; glyph_position = "after"; };
         network = value { };
         clock = {
           format = "{:%H:%M:%S  %d-%m-%Y}";
           tooltip_format = "{:%A %d %B %Y}";
-          actions.left = "exec rofi -show power-menu -modi power-menu:rofi-power-menu";
+          actions.left = "panel-toggle session";
         };
       };
 

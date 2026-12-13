@@ -12,6 +12,36 @@ let
     Mod+${i} { focus-workspace ${i}; }
     Mod+Shift+${i} { move-column-to-workspace ${i}; }
   '') (map toString (lib.range 1 8));
+
+  desk = "Acer Technologies EDA343CUR J0 45360052B2X00";
+
+  # niri can only auto-place a new output to the right, and has no output
+  # hotplug event. A hotplug does fire WorkspacesChanged, so on that, centre
+  # every external without a position in config.kdl above the laptop panel.
+  # Two unpinned externals at once overlap, and niri then pushes one right.
+  placeAbove = pkgs.writeShellApplication {
+    name = "niri-place-above";
+    runtimeInputs = [ pkgs.jq ];
+    text = ''
+      place() {
+        niri msg --json outputs | jq -r --arg desk "${desk}" '
+          [.[] | select(.logical != null)] as $outs
+          | ($outs[] | select(.name == "eDP-1") | .logical) as $l
+          | $outs[]
+          | select(.name != "eDP-1" and ([.make, .model, .serial // empty] | join(" ")) != $desk)
+          | .logical as $o
+          | [.name, $l.x + (($l.width - $o.width) / 2 | floor), $l.y - $o.height, $o.x, $o.y]
+          | @tsv' |
+        while IFS=$'\t' read -r name x y cx cy; do
+          [[ $x == "$cx" && $y == "$cy" ]] || niri msg output "$name" position set -- "$x" "$y"
+        done
+      }
+      place
+      niri msg --json event-stream | while read -r event; do
+        case $event in '{"WorkspacesChanged"'* | '{"ConfigLoaded"'*) place ;; esac
+      done
+    '';
+  };
 in
 {
   home.packages = [ pkgs.xwayland-satellite ];  # niri spawns it on demand for X11 apps (Steam)
@@ -56,9 +86,9 @@ in
         scale 1.5
         position x=0 y=0
     }
-    // The desk ultrawide sits left of the laptop. Other externals get niri's
-    // default placement (to the right).
-    output "Acer Technologies EDA343CUR J0 45360052B2X00" {
+    // The desk ultrawide sits left of the laptop. Other externals go above it
+    // (niri-place-above, below).
+    output "${desk}" {
         scale 1
         position x=-3440 y=0
         // A half-width column is 1720px here; thirds fit three apps side by
@@ -98,6 +128,7 @@ in
     }
 
     spawn-at-startup "noctalia"
+    spawn-at-startup "${lib.getExe placeAbove}"
     spawn-at-startup "bitwarden"
     spawn-at-startup "nextcloud"
     spawn-at-startup "nm-applet"
@@ -133,7 +164,7 @@ in
         Mod+Space { ${noctalia [ "panel-toggle" "launcher" ]} }
         Mod+A { ${noctalia [ "panel-toggle" "control-center" ]} }
         Mod+Escape { ${noctalia [ "session" "lock" ]} }
-        Mod+Shift+Q { spawn-sh "rofi -show power-menu -modi power-menu:rofi-power-menu"; }
+        Mod+Shift+Q { ${noctalia [ "panel-toggle" "session" ]} }
         Mod+Shift+E { quit; }
 
         Mod+Q repeat=false { close-window; }

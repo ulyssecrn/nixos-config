@@ -80,7 +80,9 @@ record). Add new work here rather than scattering it across other files.
   Noctalia). Check on first login: tray icons show, lock and fingerprint
   work, lid close locks, idle lock 1 min / suspend 2 min, the desk ultrawide
   lands left. If niri sticks: drop Hyprland, waybar, dunst, hypridle, hyprlock,
-  rofi. If not: delete the two modules and `programs.niri` in loki's config.
+  rofi (niri no longer uses it; only Hyprland's launcher, power menu and the
+  waybar exit-node picker still do). If not: delete the two modules and
+  `programs.niri` in loki's config.
   Fleet scheme is Gruvbox dark medium since 2026-12-04, wallpaper
   `wallpapers/brooklyn-bridge.jpg` (the two hong-kong ones are now unused).
   Noctalia GUI changes override the declared config from
