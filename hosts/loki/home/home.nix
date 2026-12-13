@@ -18,4 +18,11 @@
     ../../../home/modules/niri.nix
     ../../../home/modules/noctalia.nix
   ];
+
+  # Hovering a pane focuses it (upstream request: herdr discussion #1195).
+  # The mouse is handled client-side, so `herdr --remote` gets it too. If a
+  # herdr bump stops the patch applying, the flake-bot build gate fails.
+  programs.herdr.package = pkgs.herdr.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [ ./herdr-focus-follows-mouse.patch ];
+  });
 }

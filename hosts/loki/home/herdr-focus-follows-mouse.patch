@@ -1,0 +1,26 @@
+--- a/src/client/shell/mouse.rs
++++ b/src/client/shell/mouse.rs
+@@ -2303,10 +2303,21 @@
+                     .hits
+                     .panes
+                     .iter()
+-                    .find(|hit| super::contains(hit.inner_rect, point) && hit.mouse_reporting)
++                    .find(|hit| super::contains(hit.rect, point))
+                     .cloned()
+                 {
+-                    self.push_pane_mouse_event(&hit, mouse, mouse.modifiers, outcome);
++                    // Focus follows the mouse.
++                    if self.focused_pane_id().as_deref() != Some(hit.pane_id.as_str()) {
++                        self.push_endpoint_method(
++                            crate::api::schema::Method::PaneFocus(crate::api::schema::PaneTarget {
++                                pane_id: hit.pane_id.clone(),
++                            }),
++                            outcome,
++                        );
++                    }
++                    if hit.mouse_reporting && super::contains(hit.inner_rect, point) {
++                        self.push_pane_mouse_event(&hit, mouse, mouse.modifiers, outcome);
++                    }
+                 }
+             }
+             MouseEventKind::ScrollUp
