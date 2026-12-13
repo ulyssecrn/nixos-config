@@ -77,7 +77,10 @@
   networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ 22 ];
 
   # ── Locale & Input ──────────────────────────────────────────────────
-  time.timeZone = "America/New_York";
+  # Time zone follows location: geoclue looks up nearby Wi-Fi access points
+  # on beacondb.net. IP-based lookup would pick France through the exit node.
+  time.timeZone = null;
+  services.automatic-timezoned.enable = true;
   i18n.defaultLocale = "en_US.UTF-8";
   services.xserver.xkb.layout = "us";
 
