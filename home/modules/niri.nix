@@ -141,11 +141,19 @@ in
 
     window-rule {
         match title="^Picture.in.[Pp]icture$"
-        match title="^Bitwarden$"
-        match app-id="^Bitwarden$"
+        // Electron sets the title after the window opens, too late for
+        // open-floating, and the app-id is lowercase.
+        match app-id="^bitwarden$"
         match app-id="^brave-nngceckbapebfimnlniiiahkandclblb-Default$"
         match app-id="^(org.gnome.Calculator|gcr-prompter|nm-openconnect-auth-dialog|xdg-desktop-portal-gtk|Matplotlib|localsend_app|dev.noctalia.Noctalia)$"
         open-floating true
+    }
+
+    // Bitwarden reopens maximized when it was last closed maximized, and niri
+    // takes a maximized window out of floating.
+    window-rule {
+        match app-id="^bitwarden$"
+        open-maximized-to-edges false
     }
 
     layer-rule {
