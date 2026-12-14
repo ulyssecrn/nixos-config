@@ -2,7 +2,7 @@
 # so it never runs under Hyprland). Settings changed in its GUI land in
 # ~/.local/state/noctalia/settings.toml and win over these; delete that file to
 # fall back to what's declared here.
-{ config, lib, ... }:
+{ config, lib, pkgs, ... }:
 
 let
   p = lib.mapAttrs (_: hex: "#${hex}") (import ../palette.nix);
@@ -45,6 +45,12 @@ in
 {
   programs.noctalia = {
     enable = true;
+    # Upstream defaults to the `login` service, whose pam_fprintd fights
+    # Noctalia for the reader: a password unlock hangs ~1 min on its timeouts.
+    # `noctalia` is password-only (system/profiles/desktop.nix).
+    package = pkgs.noctalia.overrideAttrs (old: {
+      mesonFlags = (old.mesonFlags or [ ]) ++ [ "-Dpam_service=noctalia" ];
+    });
 
     customPalettes.fleet = {
       version = 2;
