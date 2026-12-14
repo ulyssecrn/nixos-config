@@ -620,11 +620,11 @@
         "nixpkgs": "nixpkgs_5"
       },
       "locked": {
-        "lastModified": 1797250377,
-        "narHash": "sha256-+VcZzcqSYMfNsk5pi2v3oF0rsVr+5XPZ35bAUNl1ko8=",
+        "lastModified": 1797258873,
+        "narHash": "sha256-hrXiqWDJy5Af4+JkhUg/8rSyNt6R+SVOjkLQKgCdaA8=",
         "owner": "ulyssecrn",
         "repo": "website",
-        "rev": "e5e4ccc35655a0899ade8516f33fc9607947fac4",
+        "rev": "b1894da312a5dd998558eb746ffe3fc5ab46df97",
         "type": "github"
       },
       "original": {
