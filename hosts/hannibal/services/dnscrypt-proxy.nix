@@ -2,15 +2,18 @@
 
 {
   # Local DoH proxy. Pi-hole forwards to 127.0.0.1#5053; dnscrypt-proxy
-  # speaks DoH upstream to Quad9 + Mullvad
+  # speaks DoH upstream to non-profit resolvers. mullvad-doh was retired and
+  # Quad9 answers REFUSED to the home IP, which left DNS dead.
   services.dnscrypt-proxy = {
     enable = true;
     settings = {
       listen_addresses = [ "127.0.0.1:5053" ];
 
       server_names = [
-        "quad9-doh-ip4-port443-nofilter-pri"
-        "mullvad-doh"
+        "fdn"
+        "dns.digitale-gesellschaft.ch"
+        "nic.cz"
+        "wikimedia"
       ];
 
       # Refuse any resolver that doesn't meet these
@@ -20,7 +23,7 @@
 
       # Plain-DNS bootstrap for fetching the resolver list and DoH endpoints
       # on first start.
-      bootstrap_resolvers = [ "1.1.1.1:53" "9.9.9.9:53" ];
+      bootstrap_resolvers = [ "1.1.1.1:53" "80.67.169.12:53" ];
 
       sources.public-resolvers = {
         urls = [
