@@ -13,8 +13,6 @@
           pkgs.vscode-extensions.llvm-vs-code-extensions.vscode-clangd
           pkgs.vscode-extensions.jnoortheen.nix-ide
           pkgs.vscode-extensions.mkhl.direnv
-          pkgs.vscode-extensions.github.copilot
-          pkgs.vscode-extensions.github.copilot-chat
           pkgs.vscode-extensions.james-yu.latex-workshop
           # Remote-SSH. Proprietary MS extension — works only on the official
           # pkgs.vscode build above, not VSCodium. remote-ssh-edit is its
