@@ -193,33 +193,7 @@
   # </think>. Sampling is the card's thinking row.
   services.llama-cpp = {
     enable = true;
-    # nixpkgs' 1.0.0 predates Qwen4 support (ggml-org/llama.cpp#33626, merged
-    # 2026-12-03). Drop this override once nixpkgs ships b12969 or later.
-    # Upstream moved the web UI into a multi-package ui/ tree that nixpkgs' npm
-    # hook can't build. Nothing here uses the embedded UI (every client talks to
-    # /v1), so it's built without one; the prebuilt-UI download is turned off
-    # because the build sandbox has no network.
-    package = (pkgs.llama-cpp.override { cudaSupport = true; }).overrideAttrs (old: {
-      version = "b12974";
-      src = pkgs.fetchFromGitHub {
-        owner = "ggml-org";
-        repo = "llama.cpp";
-        tag = "b12974";
-        hash = "sha256-eciNOwTlAy/5aRVGewyJwHK14khsYqZ9KQ4ADmvbqk8=";
-      };
-      npmDeps = null;
-      nativeBuildInputs = pkgs.lib.remove pkgs.npmHooks.npmConfigHook old.nativeBuildInputs;
-      # ggml-cuda now includes nvml.h; the library itself is dlopen'd from the
-      # driver at runtime, so only the header is needed.
-      buildInputs = old.buildInputs ++ [ pkgs.cudaPackages.cuda_nvml_dev ];
-      preConfigure = "";
-      cmakeFlags = old.cmakeFlags ++ [
-        (pkgs.lib.cmakeBool "LLAMA_BUILD_UI" false)
-        (pkgs.lib.cmakeBool "LLAMA_USE_PREBUILT_UI" false)
-        (pkgs.lib.cmakeFeature "LLAMA_BUILD_NUMBER" "12974")
-        (pkgs.lib.cmakeFeature "LLAMA_BUILD_COMMIT" "72a780e")
-      ];
-    });
+    package = pkgs.llama-cpp.override { cudaSupport = true; };
     openFirewall = true;
     settings = {
       host = "0.0.0.0";
