@@ -121,10 +121,10 @@
   # Noctalia's battery widget reads UPower; waybar reads sysfs and never needed it.
   services.upower.enable = true;
 
-  # Thermald is enabled by nixos-hardware/lenovo-thinkpad-x1-13th-gen
-  # Potential slowness after sleep fix
-  # https://bbs.archlinux.org/viewtopic.php?id=304818
-  services.thermald.ignoreCpuidCheck = true;
+  # nixos-hardware enables thermald, but it doesn't support Lunar Lake. Forced on
+  # with --ignore-cpuid-check, its adaptive mode pinned the CPU at 400 MHz for
+  # minutes after resume on battery (THERM_STATUS showed power + current limit).
+  services.thermald.enable = false;
 
   # Thunderbolt
   services.hardware.bolt.enable = true;
