@@ -136,13 +136,12 @@ record). Add new work here rather than scattering it across other files.
   id, `originator: codex_cli_rs`), unlike opencode's sanctioned integration.
   Models are 272K, so it'd want its own launcher window like `clg`.
 - [ ] **Bring up Qwen4-35B-A3B on genghis** (config written 2026-12-04: UD-IQ4_XS,
-  q8_0 KV @ 294,912, ub 512, n-cpu-moe 7, llama.cpp b12974 override in
+  q8_0 KV @ 294,912, ub 512, n-cpu-moe 7, in
   `hosts/genghis/configuration.nix`). Live since 2026-12-04; the VRAM and
   speed probes behind 288K are recorded in the genghis comment.
   - Recall at 244K and long-prompt speed pass (genghis comment). Left: use it on
     real `clg` tasks; if it's worse than Qwen3.8-27B, revert the Qwen4 commits
     (the 3.8 GGUFs are still in `/models`).
-  - Drop the llama.cpp `overrideAttrs` once nixpkgs ships ≥ b12969.
 - [ ] **Trial the ccr + genghis Qwen setup** (shipped 2026-09-26: `clr`/`clg`
   in `home/modules/claude-code-router.nix`; Qwen4 since 2026-12-04, xhigh
   thinking in `clg`, projector in RAM in `hosts/genghis/configuration.nix`).
@@ -166,11 +165,11 @@ record). Add new work here rather than scattering it across other files.
   may come back empty. Untested — run one chat.
 ## Watch / blocked (no action unless triggered)
 
-- **lazyvim-nix pinned to `5fd3c18`** (`flake.nix`) — `30f8896` (#115) names
-  dev-path dirs `owner--repo`, which breaks lazy.nvim's module→plugin lookup:
-  nvim errors on start with "Failed to run `config` for lualine.nvim" (trouble
-  `sources/init.lua:41`). Unpin once pfassina/lazyvim-nix#119 (issue #117)
-  merges; the bot won't bump lazyvim until then.
+- **lazyvim-nix now runs lazy.nvim from the store** (unpinned 2026-12-29). A
+  first-time git install of a non-Nix plugin (transfer.nvim, blink-copilot,
+  uv.nvim today) fails writing `doc/tags` into lazy.nvim's store path and
+  aborts init.lua once. Already-installed plugins are fine. If it bites on a
+  fresh host, provide those three via Nix instead.
 
 - **claude-code-router 2.0.0 workarounds** (`home/modules/claude-code-router.nix`)
   — its image agent is broken for streamed responses (raw bytes into a text SSE
