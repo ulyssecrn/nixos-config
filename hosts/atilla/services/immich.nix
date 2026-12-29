@@ -71,7 +71,7 @@
         DB_DATABASE_NAME = "immich";
         REDIS_HOSTNAME = "immich_redis";
         REDIS_PORT = "6379";
-        IMMICH_MACHINE_LEARNING_URL = "http://immich_machine_learning:3003";
+        IMMICH_CONFIG_MACHINE_LEARNING_URLS = "http://immich_machine_learning:3003";
         NVIDIA_VISIBLE_DEVICES = "all";
         NVIDIA_DRIVER_CAPABILITIES = "all";
       };
