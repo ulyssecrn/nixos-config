@@ -4,23 +4,14 @@
 # Stylix and no programs.opencode.cli option) just runs opencode with its
 # default theme. Deliberately sets no `cli` here so the module stays valid on
 # stable home-manager. Model id from `curl genghis:8080/v1/models`.
-{ config, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
 let
-  mcp-searxng = pkgs.buildNpmPackage rec {
-    pname = "mcp-searxng";
-    version = "1.8.0";
-    src = pkgs.fetchFromGitHub {
-      owner = "ihor-sokoliuk";
-      repo = "mcp-searxng";
-      rev = "v${version}";
-      sha256 = "sha256-xyNjBJ268JqJVhKOC/wLQ4SqKqTI+TgQEgbSdYLGid0=";
-    };
-    npmDepsHash = "sha256-dVFX5wmYTd28e9FsmwkuuF09do9Z8+Du9osxAFEx4/4=";
-  };
+  # Missing from hannibal's stable nixpkgs, so opencode there has no web search.
+  hasSearxng = pkgs ? mcp-searxng;
 in
 {
-  home.packages = [ mcp-searxng ];
+  home.packages = lib.optional hasSearxng pkgs.mcp-searxng;
 
   programs.opencode = {
     enable = true;
@@ -75,11 +66,11 @@ in
         };
       };
       model = "llamacpp/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf";
-      mcp = {
+      mcp = lib.optionalAttrs hasSearxng {
         searxng = {
           type = "local";
-          command = [ "${mcp-searxng}/bin/mcp-searxng" ];
-         environment = {
+          command = [ "${pkgs.mcp-searxng}/bin/mcp-searxng" ];
+          environment = {
             SEARXNG_URL = "http://searxng.corne.sh";
           };
         };
