@@ -129,7 +129,7 @@
   # ── Packages ────────────────────────────────────────────────────────
   environment.systemPackages = with pkgs; [
     dnsmasq
-    nvtopPackages.nvidia
+    nvtop
   ];
 
   services.openssh = {

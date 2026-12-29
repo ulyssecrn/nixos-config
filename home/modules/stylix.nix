@@ -14,13 +14,21 @@
 # stylix.image is deliberately unset: Stylix only needs it when no base16Scheme
 # is given (it derives one from the image). We give the scheme inline, so the
 # headless hosts (atilla, genghis) need no wallpaper.
-{ config, pkgs, inputs, ... }:
+{ config, lib, pkgs, inputs, ... }:
 
 {
   imports = [ inputs.stylix.homeModules.stylix ];
 
+  # Stylix's opencode target still sets programs.opencode.tui, which OpenCode 2
+  # ignores. Its themes/stylix.json is fine, only the selector moved to cli.json.
+  programs.opencode.tui = lib.mkForce { };
+  programs.opencode.cli.theme = { name = "stylix"; mode = "dark"; };
+
   stylix = {
     enable = true;
+    # Stylix and HM both track master here, so this only fires in the lag after
+    # an HM release bump before Stylix bumps its own.
+    enableReleaseChecks = false;
     polarity = "dark";
     autoEnable = false;
 

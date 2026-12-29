@@ -165,7 +165,7 @@
 
   # ── Packages ────────────────────────────────────────────────────────
   environment.systemPackages = with pkgs; [
-    nvtopPackages.intel
+    nvtop
   ];
 
   # ── Power Management ────────────────────────────────────────────────
