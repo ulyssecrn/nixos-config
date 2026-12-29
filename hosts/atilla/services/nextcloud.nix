@@ -32,7 +32,7 @@ let
   '';
 
   # Pin the same image for the web and cron containers so they never skew.
-  nextcloudImage = "docker.io/library/nextcloud:35.0.3-apache";
+  nextcloudImage = "docker.io/library/nextcloud:35.0.4-apache";
 
   # The parts of LSIO's stock custom.cnf that matter here. 11.4 still defaults
   # to latin1, so the charset keeps new tables matching the existing ones.
@@ -81,7 +81,7 @@ in
       # Pinned: a floating tag would cross a major on a stray re-pull. Patch
       # bumps within 11.4 are safe; AUTO_UPGRADE runs mariadb-upgrade for them.
       # MYSQL_* env vars only matter on an empty datadir (first init).
-      image = "docker.io/library/mariadb:11.4.13";
+      image = "docker.io/library/mariadb:11.4.14";
       environment = {
         TZ = "Europe/Paris";
         MARIADB_AUTO_UPGRADE = "1";

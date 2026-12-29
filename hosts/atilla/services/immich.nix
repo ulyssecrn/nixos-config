@@ -46,7 +46,7 @@
     };
 
     immich_machine_learning = {
-      image = "ghcr.io/immich-app/immich-machine-learning:v3.4.1-cuda";
+      image = "ghcr.io/immich-app/immich-machine-learning:v4.0.1-cuda";
       environment = {
         NVIDIA_VISIBLE_DEVICES = "all";
         NVIDIA_DRIVER_CAPABILITIES = "all";
@@ -62,7 +62,7 @@
     };
 
     immich_server = {
-      image = "ghcr.io/immich-app/immich-server:v3.4.1";
+      image = "ghcr.io/immich-app/immich-server:v4.0.1";
       environment = {
         TZ = "Europe/Paris";
         DB_HOSTNAME = "immich_postgres";
@@ -78,6 +78,8 @@
       environmentFiles = [ "/var/lib/immich/env" ];
       volumes = [
         "/srv/tank/immich/photos:/usr/src/app/upload:rw"
+        # Re-downloadable data (reverse geocoding first), wanted on SSD not tank.
+        "/var/lib/immich/cache:/cache:rw"
         "/etc/localtime:/etc/localtime:ro"
       ];
       ports = [ "9080:2283" ];
@@ -114,6 +116,7 @@
 
   systemd.tmpfiles.rules = [
     "d /var/lib/immich 0700 root root - -"
+    "d /var/lib/immich/cache 0700 root root - -"
   ];
 
   networking.firewall.allowedTCPPorts = [ 9080 ];
