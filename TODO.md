@@ -109,6 +109,13 @@ record). Add new work here rather than scattering it across other files.
 
 ## Atilla migrations / ops
 
+- [ ] **Immich Postgres 16 → 19** — v4.0.1 is live since 2026-12-29, still on
+  `postgres:16-vectorchord0.4.3-pgvectors0.3.0` (fine for v4; v5 deprecates
+  <18). One start on `ghcr.io/immich-app/postgres:19-vectorchord1.5.0-upgrade`
+  converts in place and keeps the old cluster as `16.bak` inside the data dir,
+  then switch to plain `19-vectorchord1.5.0`. Check `\dx` first for a leftover
+  pgvecto.rs `vectors` extension. Also delete the v4 rollback copies once v4 has
+  settled: `/var/lib/postgresql/immich.v3-bak` and `tank/immich@pre-v4`.
 - [ ] **Calibre / calibre-web** — containerize on NixOS. Low priority. Configs
   preserved at `/srv/appdata/{calibre,calibre-web}`.
 - [ ] **Jellyfin flickering thumbnails** — some library posters appear then
@@ -210,6 +217,12 @@ record). Add new work here rather than scattering it across other files.
 
 ## Reliability & CI
 
+- [ ] **flake-bot run hung for 3 days** (started 2026-12-26 03:08, 1m44s CPU
+  over 3d9h, killed 2026-12-29). Cause unknown: the next run wiped
+  `/var/log/flake-bot/*.log` and nothing reached the journal. The nix-serve
+  wedge below is the prime suspect. Now `restartIfChanged = false` (a switch
+  had restarted it into a full build that froze genghis) and a 6h
+  `TimeoutStartSec`. Next time it fails, read the logs before rerunning.
 - [ ] **genghis `nix-serve` wedges and stalls the whole fleet** — observed
   2026-08-31. Symptom: any `nix` command on any host sits at 0% CPU for
   minutes, then prints `unable to download 'http://genghis:5000/<hash>.narinfo':
@@ -267,6 +280,8 @@ record). Add new work here rather than scattering it across other files.
   duplicate `hypridle` from hyprland `exec-once` (both hosts already set
   `services.hypridle.enable`) and added the `pidof` guard to the idle listener.
 
+- immich **v3.4.1 → v4.0.1** (2026-12-29): `/cache` mounted at
+  `/var/lib/immich/cache`, ML URL moved to `IMMICH_CONFIG_MACHINE_LEARNING_URLS`.
 - immich **2.7.5 → v3.0.2** + all three images pinned to explicit tags (was
   floating `:release`/`:release-cuda`): `immich-server:v3.0.2`,
   `immich-machine-learning:v3.0.2-cuda`, `postgres:16-vectorchord0.4.3-pgvectors0.3.0`.
