@@ -43,8 +43,12 @@
     description = "Weekly flake-input update with all-hosts build gate";
     after = [ "network-online.target" "nix-daemon.service" ];
     wants = [ "network-online.target" ];
+    # A switch restarted a run that had hung for 3 days (2026-12-29); the fresh
+    # all-hosts build on top of the rebuild saturated the 980 and froze ssh.
+    restartIfChanged = false;
     serviceConfig = {
       Type = "oneshot";
+      TimeoutStartSec = "6h";
       User = "flake-bot";
       Group = "flake-bot";
       EnvironmentFile = "/var/lib/flake-bot/env";
