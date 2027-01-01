@@ -43,6 +43,9 @@ let
   lockLayout = lib.mergeAttrsList (map lockWidgets lockOutputs);
 in
 {
+  # The tailscale plugin slims `tailscale status --json` with jq before parsing.
+  home.packages = [ pkgs.jq ];
+
   programs.noctalia = {
     enable = true;
     # Upstream defaults to the `login` service, whose pam_fprintd fights
@@ -117,6 +120,21 @@ in
       # critical ones are fixed.
       battery.warning_threshold = 20;
 
+      # In-repo plugin instead of the community tailscale one: its widget
+      # renders glyph + peer counts, not the old waybar "VPN <exit node>" look.
+      # A path source, so plugin edits apply on a noctalia restart, no rebuild.
+      plugins = {
+        enabled = [ "ucorne/tailscale" ];
+        source = [
+          {
+            name = "ucorne";
+            kind = "path";
+            location = "${config.home.homeDirectory}/.nixos/home/modules/noctalia-plugins";
+            enabled = true;
+          }
+        ];
+      };
+
       # Full width, flush with the top edge, laid out like the old waybar:
       # coloured text labels, plain values, no icons. Noctalia has no format
       # strings and colours a widget's label and value alike, so each label is
@@ -139,7 +157,7 @@ in
         concave_edge_corners = false;
         start = [ "workspaces" "sep" "cpu-label" "cpu" "ram-label" "ram" "temp-label" "temp" "net-label" "network_rx" "network_tx" ];
         center = [ "active_window" ];
-        end = [ "tray" "notifications" "caffeine" "sep" "vol-label" "volume" "bat-label" "battery" "wifi-label" "network" "sep" "clock" "control-center" ];
+        end = [ "tray" "notifications" "caffeine" "sep" "vol-label" "volume" "bat-label" "battery" "tailscale" "wifi-label" "network" "sep" "clock" "control-center" ];
       };
       widget = let
         label = text: color: { type = "text"; inherit text color; interactive = false; };
@@ -165,6 +183,8 @@ in
         # turns into a battery with a bolt while charging.
         battery = value { show_glyph = true; glyph_position = "after"; };
         network = value { };
+        # Exit-node status like the old waybar module; click opens the picker.
+        tailscale = { type = "ucorne/tailscale:vpn"; };
         clock = {
           format = "{:%H:%M:%S  %d-%m-%Y}";
           tooltip_format = "{:%A %d %B %Y}";

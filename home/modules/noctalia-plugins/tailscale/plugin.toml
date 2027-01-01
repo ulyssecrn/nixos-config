@@ -1,0 +1,26 @@
+# The old waybar module's look for the niri bar: a "VPN" label followed by the
+# active exit node, or OFF; click opens a picker panel. The community
+# tailscale plugin renders glyph + peer counts instead, which doesn't match
+# the rest of the bar.
+id = "ucorne/tailscale"
+name = "Tailscale exit node"
+version = "1.0.0"
+plugin_api = 43
+author = "ucorne"
+license = "MIT"
+dependencies = ["tailscale", "jq"]
+icon = "world"
+description = "Bar widget showing the active Tailscale exit node; click to switch."
+
+[[widget]]
+id = "vpn"
+entry = "vpn.luau"
+
+[[panel]]
+id = "exit"
+entry = "exit.luau"
+width = 320
+height = 380
+placement = "floating"
+position = "center"
+dismiss_on_outside_click = true
